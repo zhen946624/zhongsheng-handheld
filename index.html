@@ -151,6 +151,12 @@
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
   .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0 -2px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: #E5E5EA; color: #1C1C1E; font-size: 13px; font-weight: 500; }
+  .tabs button em { font-style: normal; margin-left: 4px; color: #8E8E93; }
+  .tabs button.on { background: #007AFF; color: #fff; }
+  .tabs button.on em { color: rgba(255,255,255,.85); }
   .todo { display: flex; gap: 8px; align-items: stretch; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .todo-main { flex: 1; text-align: left; padding: 0; }
   .todo-main b { display: block; font-size: 15px; }
@@ -666,10 +672,30 @@ function buildDb(){
         {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-3*H},
         {action:'复核',operator:'苏清和',detail:'复核通过',time:now-2*H},
         {action:'打包',operator:'马文锦',detail:'已发送打印任务 DY20261215018',time:now-40*60000}
-      ] })
+      ] }),
+    makeRx({ id:'CF20261215021', patient:'沈若兰', gender:'女', age:42, diagnosis:'肝郁脾虚', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****2201', address:'杭州市西湖区曙光路 42 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'白术',amount:'10g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215022', patient:'钱小满', gender:'女', age:31, diagnosis:'气血两虚', type:'代配', status:'已配药', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****7780', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'党参',amount:'12g'}] }),
+    makeRx({ id:'CF20261215023', patient:'罗晓棠', gender:'女', age:27, diagnosis:'少阳不和', type:'自煎', status:'已复核', doctor:'叶含章', doses:3, deliver:'自取', phone:'131****4412', herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'半夏',amount:'9g'}] }),
+    makeRx({ id:'CF20261215024', patient:'韩清和', age:61, diagnosis:'痰湿中阻', type:'代煎', status:'已结束浓缩', doctor:'梁知夏', decoctMinutes:30, theoryVolume:360, volumeBefore:360, volumeAfter:180, phone:'139****6620', address:'杭州市拱墅区湖墅南路 18 号', herbs:[{name:'陈皮',amount:'9g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215025', patient:'方小舟', age:38, diagnosis:'风寒束表', type:'代煎', status:'已打包', doctor:'韩疏影', decoctMinutes:30, theoryVolume:400, deliver:'配送', phone:'158****9033', address:'杭州市滨江区网商路 66 号', printJob:{id:'DY20261215025',time:now-20*60000,copies:7}, herbs:[{name:'荆芥',amount:'9g'},{name:'防风',amount:'9g'},{name:'羌活',amount:'9g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215026', patient:'江晚宁', gender:'女', age:49, diagnosis:'阴虚火旺', type:'代煎', status:'已复核', doctor:'裴景行', decoctMinutes:40, theoryVolume:400, phone:'133****7712', address:'杭州市上城区南山路 8 号', herbs:[{name:'知母',amount:'10g'},{name:'黄柏',amount:'9g'},{name:'熟地黄',amount:'15g'},{name:'山药',amount:'12g'}] }),
+    makeRx({ id:'CF20261215027', patient:'周以宁', gender:'女', age:36, diagnosis:'脾虚湿困', type:'代煎', status:'已绑桶', bucketId:'BK-03', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'150****2284', address:'杭州市西湖区文三路 90 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215028', patient:'顾小满', gender:'女', age:57, diagnosis:'肾阳不足', type:'代煎', status:'已浸泡', bucketId:'BK-04', doctor:'顾养正', decoctMinutes:40, theoryVolume:420, phone:'136****5509', address:'杭州市拱墅区莫干山路 120 号', herbs:[{name:'制附子',amount:'9g',tag:'先煎'},{name:'肉桂',amount:'3g'},{name:'熟地黄',amount:'15g'},{name:'山茱萸',amount:'12g'}], timers:{ soak:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215029', patient:'陈伯言', age:64, diagnosis:'气血亏虚', type:'代煎', status:'已先煎', didPre:true, bucketId:'BK-05', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'137****8840', address:'杭州市西湖区保俶路 22 号', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'制附子',amount:'6g',tag:'先煎'}] }),
+    makeRx({ id:'CF20261215030', patient:'林知夏', gender:'女', age:33, diagnosis:'外感风热', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'131****2298', address:'杭州市滨江区江虹路 15 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'薄荷',amount:'6g'}], timers:{ decoct:{ start:now-8*60000, minutes:25, done:false } } }),
+    makeRx({ id:'CF20261215031', patient:'苏晚晴', gender:'女', age:45, diagnosis:'肝胃不和', type:'代煎', status:'煎煮中', machineId:'MJ-02', doctor:'叶含章', decoctMinutes:30, theoryVolume:400, phone:'139****4418', address:'杭州市上城区清泰街 6 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'砂仁',amount:'6g',tag:'后下'}], timers:{ decoct:{ start:now-6*60000, minutes:30, done:false } } }),
+    makeRx({ id:'CF20261215032', patient:'吴伯年', age:70, diagnosis:'脾肾两虚', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'裴景行', decoctMinutes:40, secondMinutes:20, theoryVolume:450, phone:'158****6621', address:'杭州市拱墅区大关路 9 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'熟地黄',amount:'15g'}], timers:{ decoct:{ start:now-50*60000, minutes:40, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215033', patient:'郑远山', age:52, diagnosis:'痰热内扰', type:'代煎', status:'二煎中', machineId:'MJ-02', secondStarted:true, doctor:'韩疏影', decoctMinutes:30, secondMinutes:20, theoryVolume:400, phone:'133****9088', address:'杭州市西湖区天目山路 48 号', herbs:[{name:'黄芩',amount:'10g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true }, second:{ start:now-30*60000, minutes:20, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215034', patient:'黄穗云', gender:'女', age:48, diagnosis:'风热夹湿', type:'代煎', status:'已结束煎煮', needConcentrate:true, doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'136****7731', address:'杭州市滨江区闻涛路 88 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'芦根',amount:'15g'}] }),
+    makeRx({ id:'CF20261215035', patient:'马桂芳', gender:'女', age:59, diagnosis:'阴虚咳嗽', type:'代煎', status:'浓缩中', doctor:'何清和', decoctMinutes:30, theoryVolume:400, volumeBefore:400, phone:'150****3340', address:'杭州市上城区望江路 12 号', herbs:[{name:'麦冬',amount:'12g'},{name:'沙参',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215036', patient:'赵小禾', gender:'女', age:66, diagnosis:'精血不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'137****2208', address:'杭州市拱墅区湖墅南路 40 号', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}] }),
+    makeRx({ id:'CF20261215037', patient:'孙伯年', age:73, diagnosis:'肝肾亏虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****8812', address:'杭州市西湖区灵隐路 3 号', herbs:[{name:'龟甲',amount:'15g',tag:'先煎'},{name:'熟地黄',amount:'20g'},{name:'山茱萸',amount:'12g'}] })
   ];
   const buckets = ['01','02','03','04','05','06','07','08'].map(n => ({ id:'BK-'+n, rfid:'RFID-BK'+n, rxId:null }));
   buckets.find(b=>b.id==='BK-02').rxId = 'CF20261215009';
+  buckets.find(b=>b.id==='BK-03').rxId = 'CF20261215027';
+  buckets.find(b=>b.id==='BK-04').rxId = 'CF20261215028';
+  buckets.find(b=>b.id==='BK-05').rxId = 'CF20261215029';
   buckets.find(b=>b.id==='BK-08').rxId = 'CF20261215008';
   const machines = [
     { id:'MJ-01', name:'一号煎药机', area:'煎煮区 A', inspections:[{ time:now-5*H, operator:'孙守正', normal:'yes', clean:'yes', sterile:'yes' }] },
@@ -746,6 +772,22 @@ function todoCard(p){
   if (p.screen==='bind' || p.screen==='soak' || p.waitKey==='soak' || p.perm==='bind' || p.perm==='soak') return 'openSoakQuery';
   return 'openSpecial';
 }
+function todoTab(p){
+  if (p.kind==='choice') return 'conc';
+  if (p.waitKey==='soak') return 'soak';
+  if (p.waitKey==='second') return 'second';
+  if (p.waitKey==='decoct') return (p.alt==='后下') ? 'after' : 'decoct';
+  if (p.screen==='concStart' || p.screen==='concEnd') return 'conc';
+  if (p.screen==='pre' || (!p.perm && p.altScreen==='pre')) return 'pre';
+  if (p.alt==='先煎' && p.screen==='decoct') return 'pre';
+  const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', decoct:'decoct', second:'second', end:'end', settle:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
+  return map[p.screen] || 'dispense';
+}
+const QUEUE_TABS = {
+  openDispense:[{id:'dispense',label:'配药'},{id:'review',label:'复核'},{id:'pack',label:'打包'},{id:'ship',label:'发药'}],
+  openSoakQuery:[{id:'bind',label:'绑桶'},{id:'soak',label:'浸泡'}],
+  openSpecial:[{id:'pre',label:'先煎'},{id:'decoct',label:'煎煮'},{id:'after',label:'后下'},{id:'second',label:'二煎'},{id:'end',label:'结束'},{id:'conc',label:'浓缩'},{id:'settle',label:'沉淀'},{id:'paste',label:'收膏'}]
+};
 function todoItems(){
   if (!user) return [];
   const items = [];
@@ -754,23 +796,24 @@ function todoItems(){
     if (p.kind==='info') return;
     const group = todoModule(p);
     const card = todoCard(p);
+    const tab = todoTab(p);
     if (p.kind==='wait') {
       const mainOk = !p.perm || allow(p.perm);
       const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, group, card, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
+      items.push({ id:rx.id, group, card, tab, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
       return;
     }
     if (p.kind==='choice') {
       if (!allow('concentrate') && !allow('pack')) return;
-      items.push({ id:rx.id, group, card, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
+      items.push({ id:rx.id, group, card, tab, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
       return;
     }
     if (p.kind==='go') {
       const mainOk = !p.perm || allow(p.perm);
       const altOk = p.alt && (!p.altPerm || allow(p.altPerm));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, group, card, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
+      items.push({ id:rx.id, group, card, tab, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
     }
   });
   return items;
@@ -826,9 +869,17 @@ function viewQueue(){
     openSpecial:{ title:'先煎后下', act:'openSpecial', label:'先煎后下' },
     openSoakQuery:{ title:'浸泡查询', act:'openSoakQuery', label:'浸泡查询' }
   }[card] || { title:'待办', act:'home', label:'返回主页' };
+  const tabs = QUEUE_TABS[card] || [];
   const mine = todoItems().filter(t => t.card===card);
-  const list = mine.length ? mine.map(todoRow).join('') : '<p class="lead">本岗位暂无待办。</p>';
-  return shell({ title:meta.title, back:true, body:list, foot:'<button type="button" class="btn primary" data-act="'+meta.act+'">'+esc(meta.label)+'</button>' });
+  let tab = ui.screen.tab;
+  if (!tabs.some(t => t.id===tab)) tab = (tabs.find(t => mine.some(x => x.tab===t.id)) || tabs[0] || {}).id;
+  const shown = mine.filter(t => t.tab===tab);
+  const bar = '<div class="tabs">'+tabs.map(t => {
+    const n = mine.filter(x => x.tab===t.id).length;
+    return '<button type="button" data-act="queueTab" data-tab="'+t.id+'" class="'+(t.id===tab?'on':'')+'">'+esc(t.label)+'<em>'+n+'</em></button>';
+  }).join('')+'</div>';
+  const list = shown.length ? shown.map(todoRow).join('') : '<p class="lead">这个工序暂无待办。</p>';
+  return shell({ title:meta.title, back:true, body:bar+list, foot:'<button type="button" class="btn primary" data-act="'+meta.act+'">'+esc(meta.label)+'</button>' });
 }
 function viewDispense(){
   const step = ui.screen.step || 'emp';
@@ -1116,7 +1167,7 @@ function render(){
 }
 function persist(){
   try {
-    localStorage.setItem(KEY, JSON.stringify({ v:1, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
+    localStorage.setItem(KEY, JSON.stringify({ v:2, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
   } catch (e) { /* ignore quota */ }
 }
 function restore(){
@@ -1124,7 +1175,7 @@ function restore(){
     const raw = localStorage.getItem(KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.v!==1 || !data.db || !data.db.rxs) return false;
+    if (!data || data.v!==2 || !data.db || !data.db.rxs) return false;
     db = data.db;
     user = data.userNo ? (employees.find(e => e.no===data.userNo)||null) : null;
     visited = new Set(data.visited||[]);
@@ -1416,7 +1467,8 @@ function onClick(e){
     if (!typed) { ui.inlineError='请输入条码'; render(); return; }
     ui.modal=null; return routeCode(ctx, typed);
   }
-  if (act==='openQueue') { ui.screen={ name:'queue', card:btn.dataset.card }; ui.inlineError=''; render(); return; }
+  if (act==='openQueue') { ui.screen={ name:'queue', card:btn.dataset.card, tab:null }; ui.inlineError=''; render(); return; }
+  if (act==='queueTab') { ui.screen.tab = btn.dataset.tab; render(); return; }
   if (act==='openDispense') return openDispense(btn.dataset.id || null);
   if (act==='locked') return flashHome('bad', '当前工号不能使用「'+(btn.dataset.need||'该功能')+'」。');
   if (act==='todo') {
