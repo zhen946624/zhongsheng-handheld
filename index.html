@@ -326,11 +326,16 @@
   .camera.is-shot { background: #E8F8EE; }
   .warnbox { background: #FFF6E5; }
   .okbox { background: #E8F8EE; }
-  .flash { border-radius: 12px; }
-  .flash.ok { background: #E8F8EE; color: #1C1C1E; }
-  .flash.bad { background: #FFE8E6; color: #FF3B30; }
-  .flash.wait { background: #FFF6E5; color: #1C1C1E; }
-  .flash button { border-radius: 8px; }
+  .flash {
+    align-items: center; min-height: 44px; padding: 10px 8px 10px 14px;
+    border-radius: 12px; background: rgba(44,44,46,.92); color: #fff;
+  }
+  .flash.ok, .flash.bad, .flash.wait { background: rgba(44,44,46,.92); color: #fff; }
+  .flash p { line-height: 1.35; }
+  .flash button[data-act="dismiss"] {
+    border: 0; background: transparent; color: #fff; width: 32px; height: 32px;
+    padding: 0; border-radius: 0; font-size: 18px; line-height: 1;
+  }
   .overlay { background: rgba(0,0,0,.4); }
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
   .scan-row { background: #fff; border: none; border-radius: 12px; margin: 6px 8px; }
@@ -702,6 +707,7 @@ function timeline(rx){
 function errHtml(){ return ui.inlineError ? '<p class="err">'+esc(ui.inlineError)+'</p>' : ''; }
 function flashHtml(){
   if (!ui.flash) return '';
+  if (!ui.flash.at) ui.flash.at = Date.now();
   const f = ui.flash;
   const extra = f.timer ? '<button type="button" data-act="finishTimer" data-id="'+esc(f.rx)+'" data-timer="'+esc(f.timer)+'">时间已到</button>' : '';
   return '<div class="flash '+(f.tone||'ok')+'" role="status"><p>'+esc(f.text)+'</p>'+extra+'<button type="button" data-act="dismiss" aria-label="关闭">×</button></div>';
@@ -1671,6 +1677,11 @@ if (!restore()) db = buildDb();
 ui.screen = { name: user ? 'home' : 'login' };
 render();
 setInterval(() => {
+  if (ui.flash && !ui.flash.timer && ui.flash.at && Date.now()-ui.flash.at > 2500) {
+    ui.flash = null;
+    render();
+    return;
+  }
   const before = snapshot();
   prepare();
   if (snapshot()!==before) render();
