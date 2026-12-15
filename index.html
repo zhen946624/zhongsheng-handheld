@@ -331,6 +331,7 @@
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
   .scan-row { background: #fff; border: none; border-radius: 12px; margin: 6px 8px; }
   .sheet header strong { font-weight: 600; letter-spacing: -0.02em; }
+  .sheet-close { color: #007AFF; font-size: 16px; font-weight: 400; padding: 6px 2px; }
   .settings-fab { border: none; border-radius: 999px; background: rgba(255,255,255,.92); color: #007AFF; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
   .time { border-left-color: #C7C7CC; }
   @media (max-width: 960px) {
@@ -983,7 +984,7 @@ function renderModal(){
   const m = ui.modal;
   if (!m) return '';
   if (m.type==='settings') {
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>地址设置</strong><button type="button" data-act="closeModal">关闭</button></header><div class="sheet-list"><label class="field"><span>服务器地址</span><input data-field="host" value="'+esc(ui.draft.host||'')+'" autocomplete="off"></label><label class="field"><span>端口</span><input data-field="port" value="'+esc(ui.draft.port||'')+'" autocomplete="off"></label><label class="field"><span>机构名称</span><input data-field="org" value="'+esc(ui.draft.org||'')+'" autocomplete="off"></label>'+errHtml()+'</div><div class="sheet-foot"><button type="button" class="btn primary" data-act="saveSettings">保存</button></div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>地址设置</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><div class="sheet-list"><label class="field"><span>服务器地址</span><input data-field="host" value="'+esc(ui.draft.host||'')+'" autocomplete="off"></label><label class="field"><span>端口</span><input data-field="port" value="'+esc(ui.draft.port||'')+'" autocomplete="off"></label><label class="field"><span>机构名称</span><input data-field="org" value="'+esc(ui.draft.org||'')+'" autocomplete="off"></label>'+errHtml()+'</div><div class="sheet-foot"><button type="button" class="btn primary" data-act="saveSettings">保存</button></div></div></div>';
   }
   if (m.type==='scan') {
     const items = scanItems(m.context);
@@ -994,20 +995,20 @@ function renderModal(){
       return head+'<button type="button" class="scan-row" data-act="pick" data-ctx="'+esc(m.context)+'" data-code="'+esc(item.code)+'" data-hit="'+esc(item.title+' '+item.sub)+'"><b>'+esc(item.title)+'</b><small>'+esc(item.sub)+'</small></button>';
     }).join('') || '<p class="sheet-tip">没有可扫描的对象。</p>';
     const tip = m.context==='login' ? '<p class="sheet-tip">走完全程可登录主管沈知衡。换岗位即可看到权限交接。</p>' : '';
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>扫描</strong><button type="button" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>扫描</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
   }
   if (m.type==='choice') {
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>煎煮已结束</strong><button type="button" data-act="closeModal">关闭</button></header><p class="sheet-tip">代煎可以浓缩，也可以直接打包。本方未强制浓缩。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="chooseConc" data-id="'+esc(m.rxId)+'">开始浓缩</button><button type="button" class="btn ghost" data-act="choosePack" data-id="'+esc(m.rxId)+'">直接打包</button></div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>煎煮已结束</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">代煎可以浓缩，也可以直接打包。本方未强制浓缩。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="chooseConc" data-id="'+esc(m.rxId)+'">开始浓缩</button><button type="button" class="btn ghost" data-act="choosePack" data-id="'+esc(m.rxId)+'">直接打包</button></div></div></div>';
   }
   if (m.type==='qcDecoct') {
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong></header><p class="sheet-tip">实际 '+esc(m.actual)+' ml，理论 '+esc(m.theory)+' ml，偏差 '+Number(m.dev).toFixed(1)+'%。请选择处理方式。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="qcHandle" data-handle="conc">浓缩</button><button type="button" class="btn ghost" data-act="qcHandle" data-handle="redecoct">重煎</button></div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">实际 '+esc(m.actual)+' ml，理论 '+esc(m.theory)+' ml，偏差 '+Number(m.dev).toFixed(1)+'%。请选择处理方式。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="qcHandle" data-handle="conc">浓缩</button><button type="button" class="btn ghost" data-act="qcHandle" data-handle="redecoct">重煎</button></div></div></div>';
   }
   if (m.type==='qcFormula') {
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong></header><p class="sheet-tip">'+esc(m.reason)+'。实际 '+esc(m.actual)+' g / 理论 '+esc(m.theory)+' g，药味 '+esc(m.flavors)+'。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="formulaHandle" data-handle="redeploy">重新调配</button><button type="button" class="btn ghost" data-act="formulaHandle" data-handle="supplement">补药</button></div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">'+esc(m.reason)+'。实际 '+esc(m.actual)+' g / 理论 '+esc(m.theory)+' g，药味 '+esc(m.flavors)+'。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="formulaHandle" data-handle="redeploy">重新调配</button><button type="button" class="btn ghost" data-act="formulaHandle" data-handle="supplement">补药</button></div></div></div>';
   }
   if (m.type==='bt') {
     const scales = SCALES.map(s => '<button type="button" class="scan-row" data-act="connectScale" data-id="'+esc(s.id)+'"><b>'+esc(s.name)+'</b><small>'+esc(s.place)+' · '+esc(s.id)+'</small></button>').join('');
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>蓝牙</strong><button type="button" data-act="closeModal">关闭</button></header><div class="sheet-list"><p class="lead">手册要求先打开蓝牙，再选择电子秤配对。</p><button type="button" class="btn '+(ui.btOn?'primary':'ghost')+'" data-act="toggleBt">'+(ui.btOn?'蓝牙已开启':'打开蓝牙')+'</button>'+scales+errHtml()+'</div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>蓝牙</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><div class="sheet-list"><p class="lead">手册要求先打开蓝牙，再选择电子秤配对。</p><button type="button" class="btn '+(ui.btOn?'primary':'ghost')+'" data-act="toggleBt">'+(ui.btOn?'蓝牙已开启':'打开蓝牙')+'</button>'+scales+errHtml()+'</div></div></div>';
   }
   return '';
 }
@@ -1342,14 +1343,16 @@ function onClick(e){
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
-  if (act==='closeModal' && e.target.closest('.sheet')) return;
+  if (act==='closeModal') {
+    if (btn.classList.contains('overlay') && e.target.closest('.sheet')) return;
+    ui.modal=null; ui.inlineError=''; render(); return;
+  }
   ui.flash = null;
   syncFields();
   prepare();
   const id = btn.dataset.id;
   const code = btn.dataset.code;
   if (act==='dismiss') { ui.flash=null; render(); return; }
-  if (act==='closeModal') { ui.modal=null; ui.inlineError=''; render(); return; }
   if (act==='back' || act==='home') return goHome();
   if (act==='logout') { user=null; ui.flash=null; ui.modal=null; ui.screen={name:'login'}; render(); return; }
   if (act==='openSettings') {
