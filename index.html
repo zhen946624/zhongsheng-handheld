@@ -34,11 +34,11 @@
   button, input { font-family: inherit; }
   button { cursor: pointer; appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
-  .desk { min-height: 100vh; display: grid; grid-template-columns: 360px 1fr; }
+  .desk { min-height: 100vh; display: grid; grid-template-columns: 1fr 360px; }
   aside {
     padding: 28px 22px 40px;
     background: #1C1714;
-    border-right: 1px solid rgba(196, 164, 106, .18);
+    border-left: 1px solid rgba(196, 164, 106, .18);
     overflow: auto;
     max-height: 100vh;
   }
@@ -123,13 +123,9 @@
   .login .btn { width: 100%; margin-top: 10px; }
   .login-form { text-align: left; }
   .login .err { text-align: left; }
-  .demo-acc { margin: 22px 0 8px; text-align: left; }
-  .demo-acc h2 { font-size: 13px; font-weight: 600; color: #8E8E93; margin: 0 8px 8px; }
-  .demo-acc button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; padding: 12px 14px; border-bottom: 1px solid rgba(60,60,67,.12); font-size: 15px; text-align: left; }
-  .demo-acc button:first-of-type { border-radius: 14px 14px 0 0; }
-  .demo-acc button:last-of-type { border-radius: 0 0 14px 14px; border-bottom: 0; }
-  .demo-acc b { font-weight: 600; }
-  .demo-acc small { color: #8E8E93; font-size: 13px; }
+  .acc-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .acc-list button { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(60,60,67,.12); font-size: 13px; text-align: left; }
+  .acc-list span { color: #8E8E93; }
   .link-line { margin-top: 22px; color: var(--gold); font-size: 12px; letter-spacing: .04em; }
   .settings-fab {
     position: absolute; right: 16px; bottom: 16px; z-index: 5;
@@ -284,7 +280,7 @@
   .manual-scan input { flex: 1; height: 40px; border: 1px solid var(--line); background: transparent; padding: 0 10px; color: var(--ink); }
   .shot figcaption { color: var(--muted); font-size: 12px; }
   .shot-frame { height: 120px; display: grid; place-items: center; background: #E5E5EA; color: var(--moss); font-family: var(--sans); border-radius: 12px; }
-  aside { background: rgba(255,255,255,.92); color: var(--ink); border-right: 1px solid rgba(60,60,67,.12); }
+  aside { background: rgba(255,255,255,.92); color: var(--ink); border-left: 1px solid rgba(60,60,67,.12); border-right: 0; }
   aside h1, .flow-block h2, .meta-now b { letter-spacing: -0.02em; }
   .aside-kicker { color: #007AFF; letter-spacing: .18em; }
   .aside-lead, .flow-block p, .meta-now span, .fine { color: #636366; }
@@ -372,11 +368,11 @@
 </head>
 <body>
 <div class="desk">
-  <aside id="aside"></aside>
   <main class="stage">
     <div class="device"><div class="viewport" id="viewport"></div></div>
     <p class="stage-note">扫码枪在原型中用名单选择代替，工序规则与手持手册一致。</p>
   </main>
+  <aside id="aside"></aside>
 </div>
 <script>
 'use strict';
@@ -765,8 +761,7 @@ function labelHtml(rx){
 }
 
 function viewLogin(){
-  const demos = '<div class="demo-acc"><h2>演示账号 · 密码 123456</h2>'+employees.map(e => '<button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.role)+' · '+esc(e.no)+'</small></button>').join('')+'</div>';
-  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">使用员工账号和密码登录。登录后按岗位权限办理工序。</p><div class="login-form"><label class="field"><span>账号</span><input data-field="account" data-enter="login" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label><label class="field"><span>密码</span><input data-field="password" data-enter="login" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="current-password" placeholder="请输入密码"></label>'+errHtml()+'<button type="button" class="btn primary" data-act="login">登录</button></div>'+demos+'<p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">使用员工账号和密码登录。登录后按岗位权限办理工序。</p><div class="login-form"><label class="field"><span>账号</span><input data-field="account" data-enter="login" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label><label class="field"><span>密码</span><input data-field="password" data-enter="login" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="current-password" placeholder="请输入密码"></label>'+errHtml()+'<button type="button" class="btn primary" data-act="login">登录</button></div><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
 }
 function todoModule(p){
   if (p.kind==='choice' || p.waitKey==='soak' || p.waitKey==='decoct' || p.waitKey==='second') return '煎煮';
@@ -1160,12 +1155,13 @@ function renderDesk(){
     ['膏方代煎','同代煎至结束煎煮，然后自动沉淀 → 结束沉淀 → 收膏 → 打包 → 发药。'],
     ['膏方代配','配药 → 复核，即结束。']
   ].map(([t,d]) => '<div class="flow-block"><h2>'+t+'</h2><p>'+d+'</p></div>').join('');
+  const accounts = '<div class="flow-block"><h2>演示账号</h2><p>密码均为 123456。在登录页点姓名可填入账号。</p><ul class="acc-list">'+employees.map(e => '<li><button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+' · '+esc(e.no)+'</span></button></li>').join('')+'</ul></div>';
   const passed = VISITS.filter(([id]) => visited.has(id)).length;
   const cover = '<div class="cover">'+VISITS.map(([id,label]) => '<i class="'+(visited.has(id)?'on':'')+'">'+label+'</i>').join('')+'</div>';
   const reset = ui.resetArm
     ? '<div class="desk-actions"><button type="button" data-act="resetDo">确认恢复</button><button type="button" data-act="resetCancel">取消</button></div>'
     : '<div class="desk-actions"><button type="button" data-act="resetAsk">恢复初始数据</button></div>';
-  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。主页扫描按处方状态进入下一页；抽检不合格会回到重煎、浓缩、重新调配或补药。</p><div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
+  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。主页扫描按处方状态进入下一页；抽检不合格会回到重煎、浓缩、重新调配或补药。</p>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
 }
 function updateLive(){
   document.querySelectorAll('[data-live]').forEach(el => {
@@ -1504,7 +1500,7 @@ function onClick(e){
   if (act==='dismiss') { ui.flash=null; render(); return; }
   if (act==='back' || act==='home') return goHome();
   if (act==='logout') { user=null; ui.flash=null; ui.modal=null; ui.draft={}; ui.inlineError=''; ui.screen={name:'login'}; render(); return; }
-  if (act==='fillAccount') { ui.draft.account = btn.dataset.no; ui.inlineError=''; render(); return; }
+  if (act==='fillAccount') { if (ui.screen.name!=='login') return; ui.draft.account = btn.dataset.no; ui.inlineError=''; render(); return; }
   if (act==='login') return submitLogin();
   if (act==='openSettings') {
     ui.draft.host=db.settings.host; ui.draft.port=db.settings.port; ui.draft.org=db.settings.org; ui.inlineError='';
