@@ -631,7 +631,6 @@ function buildDb(){
       logs:[
         {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-5*H},
         {action:'复核',operator:'苏清和',detail:'复核通过',time:now-4.5*H},
-        {action:'绑桶',operator:'王承泽',detail:'BK-08 / RFID-BK08',time:now-4*H},
         {action:'开始浸泡',operator:'王承泽',detail:'预计 30 分钟',time:now-3.5*H},
         {action:'浸泡完成',operator:'系统',detail:'计时已到',time:now-3*H}
       ],
@@ -641,7 +640,6 @@ function buildDb(){
       logs:[
         {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-2*H},
         {action:'复核',operator:'苏清和',detail:'复核通过',time:now-110*60000},
-        {action:'绑桶',operator:'王承泽',detail:'BK-02 / RFID-BK02',time:now-100*60000},
         {action:'开始浸泡',operator:'王承泽',detail:'预计 30 分钟',time:now-12*60000}
       ],
       timers:{ soak:{ start:now-12*60000, minutes:30, done:false } } }),
@@ -656,7 +654,6 @@ function buildDb(){
       logs:[
         {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-28*H},
         {action:'复核',operator:'苏清和',detail:'复核通过',time:now-26*H},
-        {action:'绑桶',operator:'王承泽',detail:'BK-01 / RFID-BK01',time:now-25*H},
         {action:'开始浸泡',operator:'王承泽',detail:'预计 30 分钟',time:now-24*H},
         {action:'浸泡完成',operator:'系统',detail:'计时已到',time:now-23.5*H},
         {action:'开始煎煮',operator:'陈砚秋',detail:'一号煎药机，头煎 40 分钟',time:now-23*H},
@@ -1199,7 +1196,7 @@ function render(){
 }
 function persist(){
   try {
-    localStorage.setItem(KEY, JSON.stringify({ v:3, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
+    localStorage.setItem(KEY, JSON.stringify({ v:4, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
   } catch (e) { /* ignore quota */ }
 }
 function restore(){
@@ -1207,7 +1204,7 @@ function restore(){
     const raw = localStorage.getItem(KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.v!==3 || !data.db || !data.db.rxs) return false;
+    if (!data || data.v!==4 || !data.db || !data.db.rxs) return false;
     db = data.db;
     user = data.userNo ? (employees.find(e => e.no===data.userNo)||null) : null;
     visited = new Set(data.visited||[]);
