@@ -159,8 +159,10 @@
   .altbtn { border: 1px solid rgba(142,47,43,.35); padding: 0 8px; background: transparent; }
   .fn-group { margin-top: 8px; }
   .fn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .fn { position: relative; text-align: left; padding: 12px 40px 12px 12px; background: var(--card); border: 1px solid var(--line); min-height: 92px; }
-  .fn-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; }
+  .fn { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); min-height: 92px; }
+  .fn-main { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
+  .fn-grid .fn:only-child { grid-column: 1 / -1; }
+  .fn-count { flex: none; margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; }
   .fn-count.is-zero { background: #E5E5EA; color: #8E8E93; }
   .fn strong { display: block; margin-top: 8px; font-size: 14px; }
   .fn em { font-style: normal; color: var(--muted); font-size: 11px; }
@@ -807,7 +809,7 @@ function viewHome(){
       const n = todos.filter(t => t.card===item.act).length;
       const badge = queued[item.act] ? '<b class="fn-count'+(n?'':' is-zero')+'">'+n+'</b>' : '';
       const act = ok ? (queued[item.act] ? 'openQueue' : item.act) : 'locked';
-      return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+act+'" data-card="'+esc(item.act)+'" data-need="'+esc(item.name)+'"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em>'+badge+'</button>';
+      return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+act+'" data-card="'+esc(item.act)+'" data-need="'+esc(item.name)+'"><span class="fn-main"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em></span>'+badge+'</button>';
     }).join('')+'</div>';
     return '<div class="fn-group"><h2 class="sec">'+g+'</h2>'+cards+'</div>';
   }).join('');
