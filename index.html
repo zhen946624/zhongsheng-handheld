@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>仲圣煎药 · 手持原型</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F2F2F7">
+<style>
+  :root {
+    --paper: #F2F2F7;
+    --paper-2: #E5E5EA;
+    --card: #FFFFFF;
+    --ink: #1C1C1E;
+    --muted: #8E8E93;
+    --line: rgba(60, 60, 67, .16);
+    --cinnabar: #007AFF;
+    --cinnabar-deep: #0066D6;
+    --danger: #FF3B30;
+    --moss: #34C759;
+    --gold: #8E8E93;
+    --gold-line: rgba(60, 60, 67, .29);
+    --serif: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background: #E5E5EA;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; appearance: none; -webkit-appearance: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
+  .desk { min-height: 100vh; display: grid; grid-template-columns: 360px 1fr; }
+  aside {
+    padding: 28px 22px 40px;
+    background: #1C1714;
+    border-right: 1px solid rgba(196, 164, 106, .18);
+    overflow: auto;
+    max-height: 100vh;
+  }
+  aside h1 { font-family: var(--serif); font-size: 28px; font-weight: 700; margin: 0 0 6px; letter-spacing: .08em; }
+  .aside-kicker { margin: 0; color: var(--gold-line); letter-spacing: .22em; font-size: 12px; }
+  .aside-lead { color: #D9CBB8; font-size: 13px; line-height: 1.7; }
+  .meta-now { margin: 16px 0; padding-top: 12px; border-top: 1px solid rgba(243,235,221,.12); }
+  .meta-now b { display: block; font-family: var(--serif); font-size: 16px; font-weight: 600; }
+  .meta-now span, .fine { color: #B7A894; font-size: 12px; line-height: 1.6; }
+  .pipe { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .pipe li { font-size: 12px; padding: 4px 8px; border: 1px solid rgba(243,235,221,.16); color: #B7A894; }
+  .pipe li.now { background: var(--cinnabar); color: #FFF8F2; border-color: var(--cinnabar); }
+  .pipe li.done { color: #E4D3BC; border-color: rgba(196,164,106,.45); }
+  .pipe li.skip, .pipe li.na { opacity: .4; }
+  .pipe li.opt { border-style: dashed; border-color: rgba(196,164,106,.7); }
+  .flow-block { margin-top: 18px; }
+  .flow-block h2 { font-family: var(--serif); font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+  .flow-block p { margin: 0 0 8px; color: #D9CBB8; font-size: 12px; line-height: 1.65; }
+  .cover { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .cover i { font-style: normal; font-size: 11px; padding: 3px 6px; border: 1px solid rgba(243,235,221,.14); color: #8C8276; }
+  .cover i.on { color: #E7F0EA; border-color: #3E7A5C; background: #234838; }
+  .desk-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .desk-actions button, .mini {
+    border: 1px solid rgba(196,164,106,.4);
+    color: #F3EBDD;
+    background: transparent;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .stage {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #3a2e26 0%, #14110e 62%);
+    min-height: 100vh; padding: 20px 16px;
+  }
+  .stage-note { color: #B7A894; font-size: 12px; margin: 12px 0 0; letter-spacing: .04em; }
+  .device {
+    width: 390px; height: min(844px, calc(100vh - 72px));
+    background: #1d1612; border-radius: 32px; padding: 8px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.45);
+  }
+  .viewport { height: 100%; border-radius: 26px; overflow: hidden; position: relative; background: var(--paper); color: var(--ink); }
+  .scroll { height: 100%; overflow: auto; }
+  .scroll::-webkit-scrollbar { width: 6px; }
+  .scroll::-webkit-scrollbar-thumb { background: rgba(80,50,30,.28); border-radius: 99px; }
+  .statusbar, .topbar { display: flex; align-items: center; justify-content: space-between; }
+  .statusbar { padding: 10px 16px 0; font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+  .topbar { position: sticky; top: 0; z-index: 4; padding: 8px 8px 8px 4px; background: rgba(243,235,221,.94); }
+  .topbar h1 { font-family: var(--serif); font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .12em; }
+  .iconbtn, .textbtn, .sp { width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink); }
+  .textbtn { width: auto; padding: 0 10px; font-size: 13px; color: var(--cinnabar); }
+  .iconbtn[data-act="back"],
+  .textbtn[data-act="back"] {
+    appearance: none;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .textbtn[data-act="back"] { width: auto; padding: 0 10px; }
+  .iconbtn[data-act="back"] svg { width: 22px; height: 22px; }
+  .iconbtn[data-act="back"]:hover,
+  .iconbtn[data-act="back"]:active,
+  .textbtn[data-act="back"]:hover,
+  .textbtn[data-act="back"]:active { background: transparent; }
+  .content { padding: 4px 16px 12px; }
+  .foot { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; background: linear-gradient(180deg, rgba(243,235,221,0), #F3EBDD 26%); }
+  .btn { height: 46px; border-radius: 8px; border: 1px solid transparent; font-size: 15px; letter-spacing: .08em; }
+  .btn.primary { background: var(--cinnabar); color: #FFF8F2; }
+  .btn.ghost { background: transparent; border-color: rgba(70,48,28,.28); color: var(--ink); }
+  .btn:disabled { opacity: .38; cursor: not-allowed; }
+  .btn.primary:active { background: var(--cinnabar-deep); }
+  .login { padding: 28px 22px 80px; text-align: center; }
+  .seal-mark {
+    width: 64px; height: 64px; margin: 12px auto 18px; display: grid; place-items: center;
+    color: var(--cinnabar); border: 2px solid var(--cinnabar); font-family: var(--serif); font-size: 28px;
+    transform: rotate(-8deg); box-shadow: inset 0 0 0 4px rgba(142,47,43,.15);
+  }
+  .login h1 { font-family: var(--serif); font-size: 36px; letter-spacing: .28em; margin: 8px 0 0; font-weight: 700; }
+  .login .sub { letter-spacing: .42em; color: var(--gold); margin: 6px 0 18px; font-size: 13px; }
+  .eyebrow { letter-spacing: .18em; color: var(--muted); font-size: 12px; margin: 0; }
+  .lead { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 8px 0 14px; }
+  .login .btn { width: 100%; margin-top: 10px; }
+  .link-line { margin-top: 22px; color: var(--gold); font-size: 12px; letter-spacing: .04em; }
+  .settings-fab {
+    position: absolute; right: 16px; bottom: 16px; z-index: 5;
+    height: 36px; padding: 0 12px; border: 1px solid rgba(70,48,28,.3); background: var(--card); color: var(--ink); font-size: 13px;
+  }
+  .who { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .who strong { display: block; font-family: var(--serif); font-size: 20px; }
+  .who span, .who em { color: var(--muted); font-style: normal; font-size: 12px; }
+  .who em { text-align: right; max-width: 46%; line-height: 1.5; }
+  .conn { margin: 0 0 12px; color: var(--gold); font-size: 12px; }
+  .scan-hero {
+    width: 100%; text-align: left; padding: 22px 16px 16px; color: var(--ink);
+    border: 1px solid rgba(142,47,43,.35);
+    background:
+      linear-gradient(#8E2F2B,#8E2F2B) left 8px top 8px / 16px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) left 8px top 8px / 1.5px 16px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 8px top 8px / 16px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 8px top 8px / 1.5px 16px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) left 8px bottom 8px / 16px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) left 8px bottom 8px / 1.5px 16px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 8px bottom 8px / 16px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 8px bottom 8px / 1.5px 16px no-repeat,
+      var(--card);
+  }
+  .scan-hero b { display: block; font-family: var(--serif); font-size: 22px; font-weight: 700; margin: 6px 0; }
+  .scan-hero em, .scan-hero small { font-style: normal; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .sec { font-family: var(--serif); font-size: 15px; margin: 20px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
+  .todo { display: flex; gap: 8px; align-items: stretch; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .todo-main { flex: 1; text-align: left; padding: 0; }
+  .todo-main b { display: block; font-size: 15px; }
+  .todo-main small { color: var(--muted); }
+  .todo-main em, .altbtn { font-style: normal; color: var(--cinnabar); font-family: var(--serif); }
+  .altbtn { border: 1px solid rgba(142,47,43,.35); padding: 0 8px; background: transparent; }
+  .fn-group { margin-top: 8px; }
+  .fn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fn { text-align: left; padding: 12px; background: var(--card); border: 1px solid var(--line); min-height: 92px; }
+  .fn strong { display: block; margin-top: 8px; font-size: 14px; }
+  .fn em { font-style: normal; color: var(--muted); font-size: 11px; }
+  .fn.is-lock { color: #9A8E82; }
+  .fn svg { width: 22px; height: 22px; }
+  .slip { background: var(--card); border: 1px solid var(--line); padding: 14px; position: relative; margin: 8px 0 12px; }
+  .slip:before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(140,112,68,.35); pointer-events: none; }
+  .slip-kicker, .slip-top, .slip-meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .slip-kicker { color: var(--gold); letter-spacing: .2em; font-size: 11px; }
+  .slip-top strong { font-family: var(--serif); font-size: 22px; }
+  .slip-top small, .slip-src, .rxid, .note { color: var(--muted); font-size: 12px; }
+  .diag { font-family: var(--serif); font-size: 16px; margin: 8px 0; }
+  .slip-meta { color: var(--ink); font-size: 12px; }
+  .mini-seal { font-style: normal; font-family: var(--serif); font-size: 12px; padding: 3px 6px; border: 1px solid currentColor; letter-spacing: .08em; }
+  .mini-seal.wait { color: var(--gold); }
+  .mini-seal.run { color: var(--moss); }
+  .mini-seal.ok { color: var(--moss); }
+  .mini-seal.bad { color: var(--cinnabar); }
+  .herbs { list-style: none; padding: 0; margin: 8px 0; }
+  .herbs li { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .herbs b { margin-left: auto; font-weight: 500; }
+  .tag { font-style: normal; font-size: 11px; border: 1px solid; padding: 1px 5px; }
+  .tag.pre { color: var(--cinnabar); }
+  .tag.after { color: var(--moss); }
+  .tag.pack { color: var(--gold); }
+  .field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-size: 12px; color: var(--muted); }
+  .field input {
+    height: 46px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 0 12px;
+    color: var(--ink); font-size: 16px;
+  }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; height: 40px; background: transparent; color: var(--muted); }
+  .seg button.on { background: var(--ink); color: var(--paper); }
+  .seg button.on.bad { background: var(--cinnabar); color: #FFF8F2; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .chip { border: 1px solid var(--line); background: var(--card); padding: 8px 10px; color: var(--ink); }
+  .chip.on { border-color: var(--cinnabar); color: var(--cinnabar); }
+  .checks { display: flex; flex-direction: column; gap: 8px; }
+  .check { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .picked, .warnbox, .okbox, .kv, .label, .shot, .bucket, .machine-row {
+    background: var(--card); border: 1px solid var(--line); padding: 12px; margin: 10px 0;
+  }
+  .warnbox { background: #F8F0DC; }
+  .okbox { background: #E7F0EA; }
+  .danger-text { color: var(--cinnabar); font-family: var(--serif); font-size: 22px; line-height: 1.5; margin: 12px 0; }
+  .err { color: var(--cinnabar); font-size: 13px; margin: 8px 0; }
+  .sheet .err { padding: 0 16px; }
+  .bucket .btn { width: 100%; margin-top: 8px; }
+  .flash { margin: 8px 16px; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+  .flash.ok { background: #E7F0EA; }
+  .flash.bad { background: #F8E8E4; color: var(--cinnabar-deep); }
+  .flash.wait { background: #F8F0DC; }
+  .flash p { margin: 0; flex: 1; }
+  .flash button { border: 1px solid currentColor; background: transparent; padding: 4px 8px; color: inherit; }
+  .kv { display: grid; gap: 8px; }
+  .kv div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .kv dt { color: var(--muted); }
+  .time { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--gold-line); }
+  .time li { margin: 0 0 12px; }
+  .time div { display: flex; justify-content: space-between; gap: 8px; }
+  .time b { font-family: var(--serif); }
+  .time span, .time p { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+  .camera {
+    height: 220px; margin: 12px 0; display: grid; place-items: center; align-content: center; gap: 8px;
+    background:
+      linear-gradient(#8E2F2B,#8E2F2B) left 10px top 10px / 18px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) left 10px top 10px / 1.5px 18px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 10px top 10px / 18px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 10px top 10px / 1.5px 18px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) left 10px bottom 10px / 18px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) left 10px bottom 10px / 1.5px 18px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 10px bottom 10px / 18px 1.5px no-repeat,
+      linear-gradient(#8E2F2B,#8E2F2B) right 10px bottom 10px / 1.5px 18px no-repeat,
+      #EFE4D2;
+    color: var(--muted); font-size: 13px;
+  }
+  .camera.is-shot { background-color: #E7F0EA; color: var(--moss); }
+  .camera svg { width: 72px; height: 72px; }
+  .result-hero { text-align: center; padding: 12px 0 6px; }
+  .big-seal {
+    width: 84px; height: 84px; margin: 0 auto 10px; display: grid; place-items: center;
+    color: var(--cinnabar); border: 3px solid var(--cinnabar); font-family: var(--serif); font-size: 32px;
+    transform: rotate(-8deg); box-shadow: inset 0 0 0 5px rgba(142,47,43,.18);
+  }
+  .result-hero h2 { font-family: var(--serif); font-size: 24px; margin: 0; font-weight: 700; }
+  .label-h, .label strong, .label p, .label em { display: block; }
+  .label { font-size: 13px; }
+  .label strong { font-family: var(--serif); font-size: 20px; margin: 6px 0; }
+  .label em { font-style: normal; color: var(--muted); margin-top: 6px; }
+  .bars { height: 42px; margin-top: 8px; background: repeating-linear-gradient(90deg, #241C16 0 2px, transparent 2px 4px, #241C16 4px 5px, transparent 5px 8px, #241C16 8px 11px, transparent 11px 13px); }
+  .bar { height: 6px; background: var(--paper-2); margin-top: 8px; }
+  .bar span { display: block; height: 100%; background: var(--moss); }
+  .bucket b, .machine-row b, .picked b { display: block; font-family: var(--serif); }
+  .overlay { position: absolute; inset: 0; background: rgba(28,18,12,.46); z-index: 20; display: flex; align-items: flex-end; }
+  .sheet { width: 100%; max-height: 78%; background: #FBF6EE; color: var(--ink); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; }
+  .sheet header, .sheet-foot { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet header strong { font-family: var(--serif); font-size: 18px; }
+  .sheet-list { overflow: auto; padding: 0 8px 12px; }
+  .scan-row { width: 100%; text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); background: transparent; color: inherit; }
+  .scan-row b { display: block; }
+  .scan-row small { color: var(--muted); }
+  .group-label { margin: 10px 8px 0; color: var(--gold); font-size: 12px; letter-spacing: .14em; }
+  .sheet-tip { color: var(--muted); font-size: 12px; line-height: 1.6; padding: 0 16px; }
+  .manual-scan { display: flex; gap: 8px; padding: 0 16px 16px; }
+  .manual-scan input { flex: 1; height: 40px; border: 1px solid var(--line); background: transparent; padding: 0 10px; color: var(--ink); }
+  .shot figcaption { color: var(--muted); font-size: 12px; }
+  .shot-frame { height: 120px; display: grid; place-items: center; background: #E5E5EA; color: var(--moss); font-family: var(--sans); border-radius: 12px; }
+  aside { background: rgba(255,255,255,.92); color: var(--ink); border-right: 1px solid rgba(60,60,67,.12); }
+  aside h1, .flow-block h2, .meta-now b { letter-spacing: -0.02em; }
+  .aside-kicker { color: #007AFF; letter-spacing: .18em; }
+  .aside-lead, .flow-block p, .meta-now span, .fine { color: #636366; }
+  .pipe li, .cover i { border-radius: 999px; background: #F2F2F7; }
+  .cover i.on { color: #248A3D; background: #E5F8EC; border-color: transparent; }
+  .desk-actions button, .mini { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; background: #fff; }
+  .stage { background: radial-gradient(ellipse at center, #F7F7F9 0%, #D1D1D6 70%); }
+  .stage-note { color: #636366; }
+  .device {
+    width: 402px; background: #1C1C1E; border-radius: 54px; padding: 12px;
+    box-shadow: 0 28px 70px rgba(0,0,0,.22), inset 0 0 0 1px #3A3A3C;
+  }
+  .viewport { border-radius: 42px; background: #F2F2F7; }
+  .viewport::before {
+    content: ""; position: absolute; z-index: 6; pointer-events: none;
+    top: 11px; left: 50%; width: 118px; height: 34px; transform: translateX(-50%);
+    background: #000; border-radius: 20px;
+  }
+  .statusbar { padding: 54px 22px 2px; color: #000; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+  .topbar { background: rgba(242,242,247,.82); backdrop-filter: saturate(180%) blur(20px); }
+  .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
+  .content { padding: 8px 16px 16px; }
+  .foot { gap: 10px; background: linear-gradient(180deg, rgba(242,242,247,0), rgba(242,242,247,.96) 30%); }
+  .btn { height: 50px; border-radius: 12px; font-weight: 600; letter-spacing: 0; }
+  .btn.ghost { background: #E5E5EA; border-color: transparent; color: #007AFF; }
+  .login h1 { letter-spacing: -0.03em; font-weight: 700; }
+  .login .sub, .eyebrow, .link-line { letter-spacing: .04em; color: #8E8E93; }
+  .seal-mark, .big-seal {
+    transform: none; box-shadow: none; border: none; border-radius: 22px;
+    background: #007AFF; color: #fff; font-family: var(--sans);
+  }
+  .big-seal { border-radius: 50%; width: 72px; height: 72px; font-size: 28px; }
+  .scan-hero, .slip, .fn, .picked, .warnbox, .okbox, .kv, .label, .shot, .bucket, .machine-row, .field input {
+    border: none; border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .slip:before { display: none; }
+  .scan-hero { background: #fff; }
+  .fn { min-height: 96px; }
+  .todo { border-bottom-color: rgba(60,60,67,.12); }
+  .altbtn { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; font-family: var(--sans); }
+  .mini-seal { border-radius: 999px; font-family: var(--sans); background: #F2F2F7; }
+  .mini-seal.bad, .tag.pre, .danger-text, .err, .chip.on { color: var(--danger); }
+  .chip.on { border-color: var(--danger); }
+  .seg { background: #E5E5EA; border: none; border-radius: 9px; padding: 2px; }
+  .seg button { border: none; border-radius: 7px; height: 32px; }
+  .seg button.on { background: #fff; color: #1C1C1E; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .seg button.on.bad { background: #FF3B30; color: #fff; }
+  .camera { background: #E5E5EA; border-radius: 16px; }
+  .camera.is-shot { background: #E8F8EE; }
+  .warnbox { background: #FFF6E5; }
+  .okbox { background: #E8F8EE; }
+  .flash { border-radius: 12px; }
+  .flash.ok { background: #E8F8EE; color: #1C1C1E; }
+  .flash.bad { background: #FFE8E6; color: #FF3B30; }
+  .flash.wait { background: #FFF6E5; color: #1C1C1E; }
+  .flash button { border-radius: 8px; }
+  .overlay { background: rgba(0,0,0,.4); }
+  .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
+  .scan-row { background: #fff; border: none; border-radius: 12px; margin: 6px 8px; }
+  .sheet header strong { font-weight: 600; letter-spacing: -0.02em; }
+  .settings-fab { border: none; border-radius: 999px; background: rgba(255,255,255,.92); color: #007AFF; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+  .time { border-left-color: #C7C7CC; }
+  @media (max-width: 960px) {
+    .desk { grid-template-columns: 1fr; }
+    aside { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div class="desk">
+  <aside id="aside"></aside>
+  <main class="stage">
+    <div class="device"><div class="viewport" id="viewport"></div></div>
+    <p class="stage-note">扫码枪在原型中用名单选择代替，工序规则与手持手册一致。</p>
+  </main>
+</div>
+<script>
+'use strict';
+const KEY = 'zhongsheng-handheld-proto-v1';
+const PERM_NAME = {
+  dispense:'配药', review:'复核', bind:'绑桶', soak:'浸泡', preDecoct:'先煎', decoct:'煎煮',
+  afterAdd:'后下', endDecoct:'结束煎煮', concentrate:'浓缩', paste:'收膏', pack:'包装', ship:'发药',
+  decoctQc:'煎药抽检', formulaQc:'配方抽检', patrol:'机器巡检', query:'处方查询', soakQuery:'浸泡查询'
+};
+const employees = [
+  { no:'YG0001', name:'沈知衡', role:'主管', perms:['all'] },
+  { no:'YG1008', name:'林晚宁', role:'调剂员', perms:['dispense','query'] },
+  { no:'YG1016', name:'苏清和', role:'复核员', perms:['review','query'] },
+  { no:'YG1022', name:'王承泽', role:'浸泡员', perms:['bind','soak','query'] },
+  { no:'YG1030', name:'赵怀瑾', role:'先煎员', perms:['preDecoct','query'] },
+  { no:'YG1038', name:'陈砚秋', role:'煎煮员', perms:['decoct','query'] },
+  { no:'YG1044', name:'周以迟', role:'后下员', perms:['afterAdd','query'] },
+  { no:'YG1051', name:'吴明川', role:'收煎员', perms:['endDecoct','query'] },
+  { no:'YG1060', name:'郑若浓', role:'浓缩员', perms:['concentrate','query'] },
+  { no:'YG1066', name:'何嘉树', role:'收膏员', perms:['paste','query'] },
+  { no:'YG1072', name:'马文锦', role:'包装员', perms:['pack','query'] },
+  { no:'YG1080', name:'钱启年', role:'发药员', perms:['ship','query'] },
+  { no:'YG1090', name:'李衡', role:'质检员', perms:['decoctQc','formulaQc','query'] },
+  { no:'YG1099', name:'孙守正', role:'巡检员', perms:['patrol','query'] }
+];
+const SCALES = [
+  { id:'TCS-30A', name:'精密电子秤 A', place:'调剂台 1' },
+  { id:'TCS-30B', name:'精密电子秤 B', place:'调剂台 2' }
+];
+const PRE_CATALOG = ['制附子','生半夏','生川乌','生草乌','龟甲','鳖甲','水牛角','石决明','牡蛎','龙骨','磁石','代赭石'];
+const AFTER_CATALOG = ['薄荷','砂仁','钩藤','大黄','番泻叶','徐长卿','鱼腥草','西红花'];
+const FLOW = {
+  '代煎': ['dispense','review','bind','soak','pre','decoct','after','second','end','conc','pack','ship'],
+  '膏方代煎': ['dispense','review','bind','soak','pre','decoct','after','second','end','settle','paste','pack','ship'],
+  '代配': ['dispense','review','pack','ship'],
+  '自煎': ['dispense','review','pack','ship'],
+  '膏方自煎': ['dispense','review','pack','ship'],
+  '膏方代配': ['dispense','review']
+};
+const STEP_LABEL = {
+  dispense:'配药', review:'复核', bind:'绑桶', soak:'浸泡', pre:'先煎', decoct:'煎煮', after:'后下',
+  second:'二煎', end:'结束', conc:'浓缩', settle:'沉淀', paste:'收膏', pack:'打包', ship:'发药'
+};
+const META = {
+  login:'二、登录', home:'主页', dispense:'3.1 配药', dup:'3.1 配药', review:'3.2 复核',
+  soak:'3.3 开始浸泡', soakQuery:'浸泡查询', pre:'3.4 先煎', special:'3.4 / 3.6 先煎后下',
+  decoct:'3.5 开始煎煮', after:'3.6 后下', second:'3.7 二煎', end:'3.8 结束煎煮',
+  concStart:'3.9 开始浓缩', concEnd:'3.10 结束浓缩', settle:'3.11 沉淀', paste:'3.12 收膏',
+  pack:'3.13 打包', ship:'3.14 发药', decoctQc:'3.15 煎药抽检', formulaQc:'3.16 配方抽检',
+  patrol:'3.17 机器巡检', query:'3.18 处方查询', bind:'流程 · 绑桶', result:'操作结果'
+};
+const VISITS = [
+  ['login','登录'],['settings','地址设置'],['dispense','配药'],['review','复核'],['bind','绑桶'],
+  ['soak','开始浸泡'],['soakQuery','浸泡查询'],['pre','先煎'],['decoct','开始煎煮'],['after','后下'],
+  ['second','二煎'],['end','结束煎煮'],['concStart','开始浓缩'],['concEnd','结束浓缩'],['settle','结束沉淀'],
+  ['paste','收膏'],['pack','打包'],['ship','发药'],['decoctQc','煎药抽检'],['formulaQc','配方抽检'],
+  ['patrol','机器巡检'],['query','处方查询']
+];
+const LIQUID = ['煎煮中','已后下','二煎中','已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包','已发药'];
+
+const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false };
+let db = null, user = null, visited = new Set();
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function clock(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function fmt(ts){ const d=new Date(ts); return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
+function stamp(){ const d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
+function findEmp(code){ return employees.find(e => e.no===code || e.name===code); }
+function findRx(code){ return db.rxs.find(r => r.id===code); }
+function findBucket(code){ return db.buckets.find(b => b.id===code || b.rfid===code); }
+function findMachine(code){ return db.machines.find(m => m.id===code); }
+function currentRx(){ return db.rxs.find(r => r.id===ui.screen.rxId) || null; }
+function allow(perm){
+  if (!user) return false;
+  if (!perm) return true;
+  if (user.perms.includes('all')) return true;
+  if (perm==='soakQuery') return user.perms.includes('soak') || user.perms.includes('decoct') || user.perms.includes('endDecoct');
+  return user.perms.includes(perm);
+}
+function allowSpecial(){ return allow('preDecoct') || allow('afterAdd'); }
+function noPerm(perm){ return '当前工号没有「'+(PERM_NAME[perm]||perm)+'」权限'; }
+function hasTag(rx, tag){ return (rx.herbs||[]).some(h => h.tag===tag); }
+function needPre(rx){ return hasTag(rx,'先煎') || (rx.forcePre && !rx.didPre); }
+function needAfter(rx){ return hasTag(rx,'后下') || (rx.forceAfter && !rx.didAfter); }
+function theoryWeight(rx){
+  const sum = (rx.herbs||[]).reduce((s,h)=> s + (parseFloat(h.amount)||0), 0);
+  return sum > 0 ? sum : (rx.theoryWeight||0);
+}
+function timerDone(rx, key){ const t = rx.timers && rx.timers[key]; return !!(t && t.done); }
+function remainText(rx, key){
+  const t = rx.timers && rx.timers[key];
+  if (!t) return '';
+  if (t.done) return '时间已到';
+  const ms = t.start + t.minutes*60000 - Date.now();
+  if (ms<=0) return '时间已到';
+  const min = Math.ceil(ms/60000);
+  return min>=60 ? ('剩余 '+Math.floor(min/60)+'小时'+(min%60)+'分钟') : ('剩余 '+min+' 分钟');
+}
+function log(rx, action, operator, detail){ rx.logs.push({ action, operator, detail: detail||'', time: Date.now() }); }
+function mark(id){ visited.add(id); }
+function markTimerDone(rx, key){
+  if (!rx.timers || !rx.timers[key]) return;
+  const t = rx.timers[key];
+  t.done = true;
+  if (!t.acked) {
+    t.acked = true;
+    const name = { soak:'浸泡完成', decoct:'头煎完成', second:'二煎完成' }[key];
+    if (name) log(rx, name, '系统', '计时已到');
+  }
+  if (key==='soak' && rx.status==='浸泡中') rx.status = '已浸泡';
+}
+function prepare(){
+  db.rxs.forEach(rx => {
+    ['soak','decoct','second'].forEach(key => {
+      const t = rx.timers && rx.timers[key];
+      if (!t || t.done) return;
+      if (Date.now() >= t.start + t.minutes*60000) markTimerDone(rx, key);
+    });
+  });
+}
+function snapshot(){
+  return db.rxs.map(r => [r.status, r.timers&&r.timers.soak&&r.timers.soak.done, r.timers&&r.timers.decoct&&r.timers.decoct.done, r.timers&&r.timers.second&&r.timers.second.done].join(':')).join('|');
+}
+function freeBucket(rx){ db.buckets.forEach(b => { if (b.rxId===rx.id) b.rxId = null; }); }
+function toneOf(status){
+  if (status==='复核不通过') return 'bad';
+  if (['浸泡中','煎煮中','二煎中','浓缩中','沉淀中'].includes(status)) return 'run';
+  if (['已发药','已打包','已收膏','已结束浓缩','已结束煎煮','已结束沉淀','已复核'].includes(status)) return 'ok';
+  return 'wait';
+}
+function plan(rx){
+  const t = rx.type, s = rx.status;
+  const decoctFlow = t==='代煎' || t==='膏方代煎';
+  const shortPack = t==='代配' || t==='自煎' || t==='膏方自煎';
+  const go = (perm, screen, label, extra) => ({ kind:'go', perm, screen, label, ...(extra||{}) });
+  if (s==='待配药') return go('dispense','dispense','配药');
+  if (s==='已配药' || s==='复核不通过') return go('review','review', s==='复核不通过'?'重新复核':'复核');
+  if (s==='已复核') {
+    if (t==='膏方代配') return { kind:'info', text:'膏方代配已在复核后结束，可在处方查询中查看记录。' };
+    if (shortPack) return go('pack','pack','打包');
+    if (decoctFlow) return go('bind','bind','绑桶');
+  }
+  if (s==='已绑桶') return go('soak','soak','开始浸泡');
+  if (s==='浸泡中') return { kind:'wait', perm:'soak', waitKey:'soak', label:'浸泡' };
+  if (s==='已浸泡' || s==='已先煎') {
+    const extra = (s==='已浸泡' && needPre(rx) && !rx.didPre) ? { alt:'先煎', altScreen:'pre', altPerm:'preDecoct' } : {};
+    return go('decoct','decoct','开始煎煮', extra);
+  }
+  if ((s==='煎煮中' || s==='已后下') && !timerDone(rx,'decoct')) {
+    const extra = (s==='煎煮中' && needAfter(rx) && !rx.didAfter) ? { alt:'后下', altScreen:'after', altPerm:'afterAdd' } : {};
+    return Object.assign({ kind:'wait', perm:'decoct', waitKey:'decoct', label:'头煎' }, extra);
+  }
+  if ((s==='煎煮中' || s==='已后下') && rx.secondMinutes>0 && !rx.secondStarted) {
+    const extra = (needAfter(rx) && !rx.didAfter) ? { alt:'后下', altScreen:'after', altPerm:'afterAdd' } : {};
+    return go('decoct','second','开始二煎', extra);
+  }
+  if (s==='二煎中' && !timerDone(rx,'second')) {
+    const extra = (needAfter(rx) && !rx.didAfter) ? { alt:'后下', altScreen:'after', altPerm:'afterAdd' } : {};
+    return Object.assign({ kind:'wait', perm:'decoct', waitKey:'second', label:'二煎' }, extra);
+  }
+  if (s==='煎煮中' || s==='已后下' || s==='二煎中') {
+    const extra = (needAfter(rx) && !rx.didAfter) ? { alt:'后下', altScreen:'after', altPerm:'afterAdd' } : {};
+    return go('endDecoct','end','结束煎煮', extra);
+  }
+  if (s==='已结束煎煮') {
+    if (rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes') return go('concentrate','concStart','开始浓缩');
+    if (t==='膏方代煎') return go(null,'settle','结束沉淀');
+    if (rx.concPath==='no') return go('pack','pack','打包');
+    return { kind:'choice' };
+  }
+  if (s==='浓缩中') return go('concentrate','concEnd','结束浓缩');
+  if (s==='已结束浓缩') return t==='膏方代煎' ? go(null,'settle','结束沉淀') : go('pack','pack','打包');
+  if (s==='沉淀中') return go(null,'settle','结束沉淀');
+  if (s==='已结束沉淀') return go('paste','paste','收膏');
+  if (s==='已收膏') return go('pack','pack','打包');
+  if (s==='已打包') return go('ship','ship','发药');
+  if (s==='已发药') return { kind:'info', text:'该处方已发药，流程已结束。' };
+  return { kind:'info', text:'当前状态无法继续。' };
+}
+function nextHint(rx){
+  const p = plan(rx);
+  if (p.kind==='info') return p.text;
+  if (p.kind==='choice') return '下一工序可以开始浓缩，也可以直接打包。';
+  if (p.kind==='wait') return p.label+'进行中，'+remainText(rx, p.waitKey);
+  if (p.kind==='go') return '下一工序 · '+p.label+(p.perm ? ' · '+(PERM_NAME[p.perm]||'')+'岗' : '');
+  return '';
+}
+function applicability(rx, key){
+  if (key==='pre') return (rx.didPre || rx.forcePre || hasTag(rx,'先煎')) ? 'yes' : 'no';
+  if (key==='after') return (rx.didAfter || rx.forceAfter || hasTag(rx,'后下')) ? 'yes' : 'no';
+  if (key==='second') return rx.secondMinutes>0 ? 'yes' : 'no';
+  if (key==='conc') {
+    if (rx.type!=='代煎') return 'no';
+    if (rx.concPath==='no') return 'no';
+    if (rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes') return 'yes';
+    return 'opt';
+  }
+  return 'yes';
+}
+function cursorKey(rx){
+  if (rx.status==='已发药' || (rx.status==='已复核' && rx.type==='膏方代配')) return 'done';
+  const p = plan(rx);
+  if (p.kind==='info') return 'done';
+  if (p.kind==='wait') return p.waitKey==='soak' ? 'soak' : p.waitKey==='second' ? 'second' : 'decoct';
+  if (p.kind==='choice') return 'conc';
+  const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', pre:'pre', decoct:'decoct', second:'second', end:'end', concStart:'conc', concEnd:'conc', settle:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
+  return map[p.screen] || 'dispense';
+}
+function stepStates(rx){
+  const flow = FLOW[rx.type] || FLOW['代煎'];
+  const cur = cursorKey(rx);
+  const ci = cur==='done' ? flow.length : Math.max(0, flow.indexOf(cur));
+  return flow.map((key, index) => {
+    const app = applicability(rx, key);
+    let state = 'todo';
+    if (app==='no') state = index < ci ? 'skip' : 'na';
+    else if (key==='pre' && !rx.didPre && index < ci) state = 'skip';
+    else if (key==='after' && !rx.didAfter && index < ci) state = 'skip';
+    else if (key==='second' && !rx.secondStarted && index < ci) state = 'skip';
+    else if (key==='conc' && rx.concPath!=='yes' && !rx.needConcentrate && !rx.forceConcentrate && index < ci) state = 'skip';
+    else if (cur==='done' || index < ci) state = 'done';
+    else if (index===ci) state = 'now';
+    else if (app==='opt') state = 'opt';
+    let label = STEP_LABEL[key];
+    if (app==='opt' && state!=='done' && state!=='skip') label += ' · 可选';
+    if (state==='na') label += ' · 无';
+    if (state==='skip') label += ' · 已跳过';
+    return { label, state };
+  });
+}
+
+function makeRx(p){
+  return Object.assign({
+    gender:'男', age:40, hospital:'省中医院', dept:'内科', doctor:'何清和', doses:7, doseUnit:'剂',
+    usage:'一日一剂，早晚分服', diagnosis:'', herbs:[], status:'待配药', logs:[], photos:[], qc:[],
+    timers:{}, didPre:false, didAfter:false, secondStarted:false, decoctMinutes:40, secondMinutes:0,
+    soakMinutes:30, theoryVolume:0, theoryWeight:0, needConcentrate:false, forceConcentrate:false,
+    concPath:null, forcePre:false, forceAfter:false, bucketId:null, machineId:null, deliver:'配送',
+    phone:'', address:'', note:'', printJob:null, volumeBefore:null, volumeAfter:null
+  }, p);
+}
+function buildDb(){
+  const now = Date.now(), H = 3600000;
+  const rxs = [
+    makeRx({ id:'CF20261215001', patient:'周衡', age:54, diagnosis:'脾胃气虚', type:'代煎', decoctMinutes:35, secondMinutes:20, theoryVolume:400, phone:'138****2615', address:'杭州市上城区清河坊街 18 号', note:'含先煎、后下、二煎、另包',
+      herbs:[{name:'黄芪',amount:'20g'},{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'炙甘草',amount:'6g'},{name:'制附子',amount:'9g',tag:'先煎'},{name:'砂仁',amount:'6g',tag:'后下'},{name:'三七粉',amount:'3g',tag:'另包'}] }),
+    makeRx({ id:'CF20261215002', patient:'陈穗云', gender:'女', age:46, diagnosis:'风热感冒', type:'代煎', doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, needConcentrate:true, phone:'136****9021', address:'杭州市西湖区灵隐路 9 号', note:'本方需要浓缩',
+      herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'12g'},{name:'桔梗',amount:'9g'},{name:'牛蒡子',amount:'9g'},{name:'芦根',amount:'15g'},{name:'甘草',amount:'6g'},{name:'薄荷',amount:'6g',tag:'后下'}] }),
+    makeRx({ id:'CF20261215003', patient:'林小满', gender:'女', age:28, diagnosis:'气血不足', type:'代配', doctor:'宋临川', dept:'妇科', doses:5, deliver:'自取', phone:'137****8841', usage:'饮片交患者自煎，一日一剂',
+      herbs:[{name:'黄芪',amount:'30g'},{name:'当归',amount:'6g'}] }),
+    makeRx({ id:'CF20261215004', patient:'赵伯年', age:71, diagnosis:'肝肾不足', type:'膏方代煎', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', usage:'每日一匙，温水冲服', decoctMinutes:50, secondMinutes:30, theoryVolume:500, phone:'139****4410', address:'杭州市拱墅区大关路 66 号', note:'含先煎。结束煎煮后自动沉淀，再收膏。',
+      herbs:[{name:'熟地黄',amount:'20g'},{name:'山茱萸',amount:'12g'},{name:'山药',amount:'15g'},{name:'茯苓',amount:'12g'},{name:'牡丹皮',amount:'9g'},{name:'龟甲',amount:'15g',tag:'先煎'},{name:'陈皮',amount:'6g'}] }),
+    makeRx({ id:'CF20261215005', patient:'吴桂芳', gender:'女', age:63, diagnosis:'精血不足', type:'膏方代配', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', usage:'成品交患者，每日一匙', deliver:'自取', phone:'135****2290', note:'膏方代配在复核后结束',
+      herbs:[{name:'阿胶',amount:'120g'},{name:'核桃仁',amount:'30g'},{name:'黑芝麻',amount:'30g'},{name:'冰糖',amount:'20g'}] }),
+    makeRx({ id:'CF20261215006', patient:'郑小禾', age:19, diagnosis:'少阳不和', type:'自煎', dept:'内科', doctor:'叶含章', doses:3, deliver:'自取', phone:'131****6702', usage:'患者自煎，一日一剂', note:'复核通过后即可打包',
+      herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'姜半夏',amount:'9g'},{name:'党参',amount:'9g'},{name:'甘草',amount:'6g'},{name:'生姜',amount:'6g'},{name:'大枣',amount:'12g'}] }),
+    makeRx({ id:'CF20261215007', patient:'孙启明', age:58, diagnosis:'气阴两虚', type:'膏方自煎', dept:'治未病中心', doctor:'江晚晴', doses:1, doseUnit:'料', usage:'患者自收，每日一匙', deliver:'自取', phone:'158****7730', note:'含另包，打包前需拍照留底',
+      herbs:[{name:'黄精',amount:'15g'},{name:'枸杞子',amount:'12g'},{name:'黄芪',amount:'20g'},{name:'阿胶',amount:'6g',tag:'另包'}] }),
+    makeRx({ id:'CF20261215008', patient:'何远山', age:66, diagnosis:'眩晕', type:'代煎', doctor:'裴景行', status:'已浸泡', forcePre:true, forceAfter:true, herbs:[], bucketId:'BK-08', decoctMinutes:40, secondMinutes:25, theoryVolume:400, phone:'133****0188', address:'杭州市滨江区江南大道 120 号', note:'饮片明细未录入，先煎与后下需手动选择',
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-5*H},
+        {action:'复核',operator:'苏清和',detail:'复核通过',time:now-4.5*H},
+        {action:'绑桶',operator:'王承泽',detail:'BK-08 / RFID-BK08',time:now-4*H},
+        {action:'开始浸泡',operator:'王承泽',detail:'预计 30 分钟',time:now-3.5*H},
+        {action:'浸泡完成',operator:'系统',detail:'计时已到',time:now-3*H}
+      ],
+      timers:{ soak:{ start:now-3.5*H, minutes:30, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215009', patient:'马春生', age:44, diagnosis:'外感风寒', type:'代煎', doctor:'韩疏影', status:'浸泡中', bucketId:'BK-02', decoctMinutes:30, theoryVolume:420, phone:'186****4419', address:'杭州市西湖区学院路 28 号',
+      herbs:[{name:'葛根',amount:'30g'},{name:'麻黄',amount:'9g'},{name:'桂枝',amount:'9g'},{name:'白芍',amount:'15g'},{name:'甘草',amount:'6g'},{name:'生姜',amount:'6g'},{name:'大枣',amount:'12g'}],
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-2*H},
+        {action:'复核',operator:'苏清和',detail:'复核通过',time:now-110*60000},
+        {action:'绑桶',operator:'王承泽',detail:'BK-02 / RFID-BK02',time:now-100*60000},
+        {action:'开始浸泡',operator:'王承泽',detail:'预计 30 分钟',time:now-12*60000}
+      ],
+      timers:{ soak:{ start:now-12*60000, minutes:30, done:false } } }),
+    makeRx({ id:'CF20261214088', patient:'许兰英', gender:'女', age:67, diagnosis:'肝肾阴虚', type:'代煎', doctor:'唐同尘', status:'已发药', decoctMinutes:40, theoryVolume:400, machineId:'MJ-01', bucketId:'BK-01', deliver:'配送', phone:'139****2208', address:'杭州市上城区延安路 88 号',
+      herbs:[{name:'枸杞子',amount:'12g'},{name:'菊花',amount:'9g'},{name:'熟地黄',amount:'15g'},{name:'山药',amount:'12g'},{name:'山茱萸',amount:'9g'},{name:'牡丹皮',amount:'9g'},{name:'茯苓',amount:'9g'},{name:'泽泻',amount:'9g'}],
+      photos:[{kind:'复核',operator:'苏清和',time:now-26*H,caption:'复核通过'}],
+      qc:[
+        {kind:'配方抽检',pass:true,detail:'实际 83.5g / 理论 84g，偏差 -0.6%',operator:'李衡',time:now-25*H},
+        {kind:'煎药抽检',pass:true,detail:'实际 396ml / 理论 400ml，偏差 -1.0%',operator:'李衡',time:now-20*H}
+      ],
+      printJob:{id:'DY20261214021',time:now-18*H,copies:7},
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-28*H},
+        {action:'复核',operator:'苏清和',detail:'复核通过',time:now-26*H},
+        {action:'绑桶',operator:'王承泽',detail:'BK-01 / RFID-BK01',time:now-25*H},
+        {action:'开始浸泡',operator:'王承泽',detail:'预计 30 分钟',time:now-24*H},
+        {action:'浸泡完成',operator:'系统',detail:'计时已到',time:now-23.5*H},
+        {action:'开始煎煮',operator:'陈砚秋',detail:'一号煎药机，头煎 40 分钟',time:now-23*H},
+        {action:'头煎完成',operator:'系统',detail:'计时已到',time:now-22*H},
+        {action:'结束煎煮',operator:'吴明川',detail:'煎药机 MJ-01',time:now-21*H},
+        {action:'打包',operator:'马文锦',detail:'已发送打印任务 DY20261214021',time:now-18*H},
+        {action:'发药',operator:'钱启年',detail:'配送 · 杭州市上城区延安路 88 号',time:now-16*H}
+      ] }),
+    makeRx({ id:'CF20261215011', patient:'丁小安', gender:'女', age:35, diagnosis:'月经不调', type:'代配', dept:'妇科', doctor:'宋临川', status:'已打包', doses:7, deliver:'自取', phone:'150****6628',
+      herbs:[{name:'当归',amount:'12g'},{name:'川芎',amount:'8g'},{name:'白芍',amount:'12g'},{name:'熟地黄',amount:'12g'}],
+      printJob:{id:'DY20261215018',time:now-40*60000,copies:7},
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-3*H},
+        {action:'复核',operator:'苏清和',detail:'复核通过',time:now-2*H},
+        {action:'打包',operator:'马文锦',detail:'已发送打印任务 DY20261215018',time:now-40*60000}
+      ] })
+  ];
+  const buckets = ['01','02','03','04','05','06','07','08'].map(n => ({ id:'BK-'+n, rfid:'RFID-BK'+n, rxId:null }));
+  buckets.find(b=>b.id==='BK-02').rxId = 'CF20261215009';
+  buckets.find(b=>b.id==='BK-08').rxId = 'CF20261215008';
+  const machines = [
+    { id:'MJ-01', name:'一号煎药机', area:'煎煮区 A', inspections:[{ time:now-5*H, operator:'孙守正', normal:'yes', clean:'yes', sterile:'yes' }] },
+    { id:'MJ-02', name:'二号煎药机', area:'煎煮区 A', inspections:[] },
+    { id:'MJ-03', name:'膏方煎药机', area:'膏方间', inspections:[] }
+  ];
+  return { settings:{ host:'192.168.1.88', port:'8080', org:'仲圣智慧中药房' }, rxs, buckets, machines, seq:120 };
+}
+
+function icon(name){
+  const p = {
+    scan:'<path d="M4 8V5h3M16 5h3v3M20 16v3h-3M8 19H5v-3"/><path d="M4 12h16"/>',
+    flame:'<path d="M12 3c2 3 2 4 0 6 3 0 6 3 6 6a6 6 0 1 1-12 0c0-2 1-3 2-4 0 2 2 2 2 0-1-2 0-5 2-8z"/>',
+    drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+    beaker:'<path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-10V3"/><path d="M8 14h8"/>',
+    scale:'<path d="M12 3v18M4 21h16M6 7h12M6 7l-3 6h6L6 7zm12 0l-3 6h6l-3-6z"/>',
+    machine:'<rect x="4" y="4" width="16" height="12" rx="1"/><path d="M8 20h8M9 16v4M15 16v4"/>',
+    search:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+    chev:'<path d="M15 5L8 12l7 7"/>'
+  };
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[name]||'')+'</svg>';
+}
+function bowl(){
+  return '<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 28h64c-2 16-14 26-32 26S10 44 8 28z"/><path d="M18 28c2-8 8-14 14-16M40 10c6 2 12 8 16 18"/><path d="M30 8c2 4 2 6 0 8M44 6c2 5 1 7-1 9"/></svg>';
+}
+function slip(rx){
+  return '<article class="slip"><div class="slip-kicker"><span>处方笺</span><span>'+esc(rx.type)+'</span></div><div class="slip-top"><div><strong>'+esc(rx.patient)+'</strong> <small>'+esc(rx.gender)+' · '+rx.age+'岁</small></div><em class="mini-seal '+toneOf(rx.status)+'">'+esc(rx.status)+'</em></div><p class="slip-src">'+esc(rx.hospital)+' · '+esc(rx.dept)+' · '+esc(rx.doctor)+'</p><p class="diag">'+esc(rx.diagnosis)+'</p><div class="slip-meta"><span>'+rx.doses+(rx.doseUnit||'剂')+'</span><span>'+esc(rx.usage)+'</span></div><p class="rxid">'+esc(rx.id)+'</p>'+(rx.note?'<p class="note">'+esc(rx.note)+'</p>':'')+'</article>';
+}
+function herbList(herbs){
+  if (!herbs || !herbs.length) return '<p class="lead">饮片明细未录入。</p>';
+  const cls = { '先煎':'pre', '后下':'after', '另包':'pack' };
+  return '<ul class="herbs">'+herbs.map(h => '<li><span>'+esc(h.name)+'</span>'+(h.tag?'<i class="tag '+(cls[h.tag]||'')+'">'+esc(h.tag)+'</i>':'')+'<b>'+esc(h.amount)+'</b></li>').join('')+'</ul>';
+}
+function timeline(rx){
+  if (!rx.logs.length) return '';
+  return '<h2 class="sec">工序记录</h2><ol class="time">'+rx.logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
+}
+function errHtml(){ return ui.inlineError ? '<p class="err">'+esc(ui.inlineError)+'</p>' : ''; }
+function flashHtml(){
+  if (!ui.flash) return '';
+  const f = ui.flash;
+  const extra = f.timer ? '<button type="button" data-act="finishTimer" data-id="'+esc(f.rx)+'" data-timer="'+esc(f.timer)+'">时间已到</button>' : '';
+  return '<div class="flash '+(f.tone||'ok')+'" role="status"><p>'+esc(f.text)+'</p>'+extra+'<button type="button" data-act="dismiss" aria-label="关闭">×</button></div>';
+}
+function shell(o){
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span><span>仲圣煎药</span><span>手持</span></div><header class="topbar">'+(o.back?'<button type="button" class="iconbtn" data-act="back" aria-label="返回">'+icon('chev')+'</button>':'<span class="sp"></span>')+'<h1>'+esc(o.title)+'</h1>'+(o.right||'<span class="sp"></span>')+'</header>'+(o.flash!==false?flashHtml():'')+'<div class="content">'+o.body+'</div>'+(o.foot?'<div class="foot">'+o.foot+'</div>':'');
+}
+function field(name, label, value, unit){
+  return '<label class="field"><span>'+esc(label)+'</span><input data-field="'+esc(name)+'" value="'+esc(value)+'" inputmode="decimal" autocomplete="off">'+(unit?'<em>'+esc(unit)+'</em>':'')+'</label>';
+}
+function seg(name, value, options){
+  return '<div class="seg">'+options.map(o => '<button type="button" data-act="seg" data-field="'+esc(name)+'" data-value="'+esc(o.value)+'" class="'+(value===o.value?'on ':'')+(o.tone||'')+'">'+esc(o.label)+'</button>').join('')+'</div>';
+}
+function labelHtml(rx){
+  const job = rx.printJob ? rx.printJob.id : '';
+  return '<div class="label"><div class="label-h"><span>仲圣煎药</span><span>'+esc(rx.type)+'</span></div><strong>'+esc(rx.patient)+' <small>'+esc(rx.gender)+' '+rx.age+'岁</small></strong><p>'+esc(rx.diagnosis)+'</p><p>'+esc(rx.usage)+'</p><p>'+rx.doses+(rx.doseUnit||'剂')+' · '+esc(rx.id)+'</p><div class="bars"></div><em>打印任务 '+esc(job)+'</em></div>';
+}
+
+function viewLogin(){
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span><span>仲圣煎药</span><span>手持</span></div>'+flashHtml()+'<div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
+}
+function todoItems(){
+  if (!user) return [];
+  const items = [];
+  db.rxs.forEach(rx => {
+    const p = plan(rx);
+    if (p.kind==='info') return;
+    if (p.kind==='wait') {
+      const mainOk = !p.perm || allow(p.perm);
+      const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
+      if (!mainOk && !altOk) return;
+      items.push({ id:rx.id, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
+      return;
+    }
+    if (p.kind==='choice') {
+      if (!allow('concentrate') && !allow('pack')) return;
+      items.push({ id:rx.id, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
+      return;
+    }
+    if (p.kind==='go') {
+      const mainOk = !p.perm || allow(p.perm);
+      const altOk = p.alt && (!p.altPerm || allow(p.altPerm));
+      if (!mainOk && !altOk) return;
+      items.push({ id:rx.id, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
+    }
+  });
+  return items;
+}
+function viewHome(){
+  const todos = todoItems();
+  const todoHtml = todos.length ? todos.map(t => {
+    if (t.kind==='wait') {
+      const timerBtn = t.timer ? '<button type="button" class="altbtn" data-act="finishTimer" data-id="'+esc(t.id)+'" data-timer="'+esc(t.timer)+'">时间已到</button>' : '';
+      const altBtn = t.alt ? '<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>' : '';
+      const main = t.timer
+        ? '<div class="todo-main"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div>'
+        : '<button type="button" class="todo-main" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.alt)+'</em></button>';
+      return '<div class="todo">'+main+timerBtn+altBtn+'</div>';
+    }
+    return '<div class="todo"><button type="button" class="todo-main" data-act="todo" data-id="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.cta)+'</em></button>'+(t.alt?'<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>':'')+'</div>';
+  }).join('') : '<p class="lead">本岗位暂无待办。已结束的处方可在处方查询中查看。</p>';
+  const groups = [
+    ['调剂', [{act:'openDispense', name:'配药扫描', desc:'员工号 + 处方', perm:'dispense', icon:'scan'}]],
+    ['煎煮', [
+      {act:'openSpecial', name:'先煎后下', desc:'浸泡后 / 煎煮中', perm:'special', icon:'flame'},
+      {act:'openSoakQuery', name:'浸泡查询', desc:'桶与浸泡进度', perm:'soakQuery', icon:'drop'}
+    ]],
+    ['质量', [
+      {act:'openDecoctQc', name:'煎药抽检', desc:'药液量 ±2%', perm:'decoctQc', icon:'beaker'},
+      {act:'openFormulaQc', name:'配方抽检', desc:'蓝牙称重', perm:'formulaQc', icon:'scale'},
+      {act:'openPatrol', name:'机器巡检', desc:'运行 · 卫生 · 消毒', perm:'patrol', icon:'machine'}
+    ]],
+    ['查询', [{act:'openQuery', name:'处方查询', desc:'全程工序记录', perm:'query', icon:'search'}]]
+  ];
+  const grid = groups.map(([g, items]) => '<div class="fn-group"><h2 class="sec">'+g+'</h2><div class="fn-grid">'+items.map(item => {
+    const ok = item.perm==='special' ? allowSpecial() : allow(item.perm);
+    return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+(ok?item.act:'locked')+'" data-need="'+esc(item.name)+'"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em></button>';
+  }).join('')+'</div></div>').join('');
+  const perms = user.perms.includes('all') ? '全部工序' : user.perms.filter(p=>p!=='query').map(p=>PERM_NAME[p]||p).join('、');
+  return shell({
+    title:'主页', back:false,
+    right:'<button type="button" class="textbtn" data-act="logout">退出</button>',
+    body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、绑桶、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button><h2 class="sec">待办 <span>'+todos.length+'</span></h2>'+todoHtml+grid
+  });
+}
+function viewDispense(){
+  const step = ui.screen.step || 'emp';
+  const body = step==='emp'
+    ? '<p class="lead">先扫描配药员工号。员工需具备配药权限。</p>'+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-emp">扫描员工号</button>'
+    : '<p class="lead">配药人 '+esc(ui.draft.empName)+'。再扫描处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
+  return shell({ title:'配药扫描', back:true, body });
+}
+function viewDup(){
+  const rx = currentRx();
+  return shell({ title:'配药扫描', back:true, body: slip(rx)+'<p class="danger-text">该处方已配药，请确认你是否重复配药！</p><p class="lead">当前状态是「'+esc(rx.status)+'」。确认后只留下记录，不改变工序。</p>', foot:'<button type="button" class="btn ghost" data-act="back">取消</button><button type="button" class="btn primary" data-act="confirmDup">确认重复配药</button>' });
+}
+function viewReview(){
+  const rx = currentRx();
+  const shot = !!ui.draft.shot;
+  let foot = '<button type="button" class="btn primary" data-act="shoot">拍摄留底</button>';
+  let extra = '';
+  if (shot) {
+    extra = ui.draft.reviewBranch==='fail' ? '<p class="lead">选择不通过原因。</p><div class="chips">'+['数量不符','饮片不符','规格不符','漏配'].map(r => '<button type="button" class="chip'+(ui.draft.failReason===r?' on':'')+'" data-act="seg" data-field="failReason" data-value="'+r+'">'+r+'</button>').join('')+'</div>' : '';
+    foot = '<button type="button" class="btn primary" data-act="reviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button>'+(ui.draft.reviewBranch==='fail'?'<button type="button" class="btn primary" data-act="reviewSubmitFail">提交不通过</button>':'')+'<button type="button" class="btn ghost" data-act="reshoot">重拍</button>';
+  }
+  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: slip(rx)+herbList(rx.herbs)+'<div class="camera'+(shot?' is-shot':'')+'">'+bowl()+'<span>'+(shot?'已拍摄留底':'对准已配药品拍摄')+'</span></div>'+extra+errHtml(), foot });
+}
+function viewBind(){
+  const rx = currentRx();
+  const b = db.buckets.find(x => x.id===ui.draft.bucketId);
+  const picked = b ? '<div class="picked"><b>'+esc(b.id)+'</b><span>'+esc(b.rfid)+'</span></div>' : '<p class="lead">扫描桶身 RFID。传送带可自动识别；没有自动线时，在这里扫码确认。</p>';
+  return shell({ title:'绑桶', back:true, body: slip(rx)+picked+errHtml(), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="bucket">扫描煎药桶</button><button type="button" class="btn primary" data-act="confirmBind" '+(b?'':'disabled')+'>确认绑桶</button>' });
+}
+function viewSoak(){
+  const rx = currentRx();
+  const alert = needPre(rx) ? '<div class="warnbox"><b>浸泡提示</b><p>本方含先煎药品：'+esc(hasTag(rx,'先煎')?rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、'):'饮片未录入，浸泡完成后需手动选择')+'。浸泡完成后请先煎，再开始煎煮。</p></div>' : '';
+  return shell({ title:'开始浸泡', back:true, body: slip(rx)+alert+'<p class="lead">浸泡时长 '+rx.soakMinutes+' 分钟。确认后开始计时。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmSoak">开始浸泡</button>' });
+}
+function nextStepControl(rx){
+  const p = plan(rx);
+  if (!p || p.kind==='info') return '';
+  if (p.kind==='wait') {
+    const mainOk = !p.perm || allow(p.perm);
+    const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
+    let html = '';
+    if (mainOk) html += '<button type="button" class="btn primary" data-act="finishTimer" data-id="'+esc(rx.id)+'" data-timer="'+esc(p.waitKey)+'">时间已到，继续</button>';
+    if (altOk) html += '<button type="button" class="btn ghost" data-act="todoAlt" data-id="'+esc(rx.id)+'" data-screen="'+esc(p.altScreen)+'">办理'+esc(p.alt)+'</button>';
+    if (html) return html;
+    return '<p class="note">'+esc(p.label)+'进行中，'+esc(remainText(rx, p.waitKey))+'。需「'+(PERM_NAME[p.perm]||'')+'」岗确认后继续。</p>';
+  }
+  if (p.kind==='choice') {
+    if (!allow('concentrate') && !allow('pack')) return '<p class="note">下一工序可以浓缩或打包，当前工号没有对应权限。</p>';
+    return '<button type="button" class="btn primary" data-act="continueRx" data-id="'+esc(rx.id)+'">继续：浓缩或打包</button>';
+  }
+  if (p.kind==='go') {
+    const mainOk = !p.perm || allow(p.perm);
+    const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
+    if (!mainOk && !altOk) return '<p class="note">下一工序「'+esc(p.label)+'」需「'+(PERM_NAME[p.perm]||'')+'」岗办理。</p>';
+    if (!mainOk) return '<button type="button" class="btn primary" data-act="todoAlt" data-id="'+esc(rx.id)+'" data-screen="'+esc(p.altScreen)+'">办理'+esc(p.alt)+'</button>';
+    let html = '<button type="button" class="btn primary" data-act="continueRx" data-id="'+esc(rx.id)+'">办理'+esc(p.label)+'</button>';
+    if (altOk) html += '<button type="button" class="btn ghost" data-act="todoAlt" data-id="'+esc(rx.id)+'" data-screen="'+esc(p.altScreen)+'">'+esc(p.alt)+'</button>';
+    return html;
+  }
+  return '';
+}
+function viewSoakQuery(){
+  const rows = db.buckets.map(b => ({ b, rx: b.rxId ? findRx(b.rxId) : null }));
+  const active = rows.filter(r => r.rx && ['已绑桶','浸泡中','已浸泡','已先煎','煎煮中','已后下','二煎中'].includes(r.rx.status));
+  const idle = rows.filter(r => !active.includes(r));
+  const cards = active.map(({b,rx}) => {
+    const pct = (() => { const t=rx.timers&&rx.timers.soak; if(!t) return rx.status==='已绑桶'?0:100; const total=t.minutes*60000; return Math.max(0, Math.min(100, Math.round((Date.now()-t.start)/total*100))); })();
+    return '<article class="bucket"><b>'+esc(b.id)+' · '+esc(rx.patient)+'</b><p>'+esc(rx.id)+' · '+esc(rx.status)+'</p><p data-live="remain|'+esc(rx.id)+'|soak">'+remainText(rx,'soak')+'</p><div class="bar"><span data-live="bar|'+esc(rx.id)+'" style="width:'+pct+'%"></span></div>'+nextStepControl(rx)+'</article>';
+  }).join('') || '<p class="lead">当前没有在泡或待煎的桶。</p>';
+  const idleHtml = '<p class="lead">空桶 '+idle.filter(r=>!r.rx).length+' 只：'+idle.filter(r=>!r.rx).map(r=>esc(r.b.id)).join('、')+'</p>';
+  return shell({ title:'浸泡查询', back:true, body:'<p class="lead">查看桶的浸泡状态。时间到了可以在这里继续下一工序，不必返回主页再扫一次。</p>'+cards+idleHtml });
+}
+function viewSpecial(){
+  return shell({ title:'先煎后下', back:true, body:'<p class="lead">扫描处方。已浸泡进入先煎；已开始煎煮进入后下。处方若未录入饮片，需手动选择药品。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="special">扫描处方</button>' });
+}
+function drugPick(list){
+  return '<div class="checks">'+list.map(name => '<label class="check"><input type="checkbox" data-drug="'+esc(name)+'"><span>'+esc(name)+'</span></label>').join('')+'</div>';
+}
+function viewHerbAction(mode){
+  const rx = currentRx();
+  const variant = ui.screen.variant;
+  const tag = mode==='pre'?'先煎':'后下';
+  const body = variant==='confirm'
+    ? '<p class="lead">处方已录入'+tag+'药品，确认后完成本工序。</p>'+herbList(rx.herbs.filter(h=>h.tag===tag))
+    : '<p class="lead">该处方未录入这些药品，请从全部'+tag+'药中选择，至少一种。</p>'+drugPick(mode==='pre'?PRE_CATALOG:AFTER_CATALOG);
+  return shell({ title: tag, back:true, body: slip(rx)+body+errHtml(), foot:'<button type="button" class="btn primary" data-act="'+(mode==='pre'?'confirmPre':'confirmAfter')+'">确定</button>' });
+}
+function viewDecoct(){
+  const rx = currentRx();
+  const warn = (needPre(rx) && !rx.didPre) ? '<div class="warnbox"><p>本方尚未先煎。可以改为先煎，也可以继续开始煎煮。</p><button type="button" class="altbtn" data-act="goPre">改为先煎</button></div>' : '';
+  const m = findMachine(ui.draft.machineId);
+  const picked = m ? '<div class="picked"><b>'+esc(m.name)+'</b><span>'+esc(m.id)+' · '+esc(m.area)+'</span><button type="button" class="textbtn" data-act="openScan" data-ctx="machine">重扫</button></div>' : '';
+  return shell({ title:'开始煎煮', back:true, body: slip(rx)+herbList(rx.herbs)+warn+field('minutes','煎药时间（可修改）', ui.draft.minutes||'', '分钟')+picked+errHtml(), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="machine">扫描煎药机</button><button type="button" class="btn primary" data-act="confirmDecoct" '+(m?'':'disabled')+'>开始煎煮</button>' });
+}
+function viewSecond(){
+  const rx = currentRx();
+  const warn = (needAfter(rx) && !rx.didAfter) ? '<div class="warnbox"><p>本方还有后下药品未处理。</p><button type="button" class="altbtn" data-act="goAfter">去后下</button></div>' : '';
+  return shell({ title:'二煎', back:true, body: slip(rx)+'<p class="lead">头煎已完成。本方有二煎时间，确认后开始二煎。</p>'+warn+field('second','二煎时间（可修改）', ui.draft.second||'', '分钟')+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmSecond">开始二煎</button>' });
+}
+function viewEnd(){
+  const rx = currentRx();
+  const warn = (needAfter(rx) && !rx.didAfter) ? '<div class="warnbox"><p>本方含后下药品，尚未后下。仍可结束煎煮。</p><button type="button" class="altbtn" data-act="goAfter">去后下</button></div>' : '';
+  const mustConc = rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes';
+  const paste = rx.type==='膏方代煎' && !mustConc ? '<p class="lead">确认后将自动开始沉淀。</p>' : (mustConc ? '<p class="lead">本方需要浓缩，结束后进入浓缩。</p>' : '');
+  return shell({ title:'结束煎煮', back:true, body: slip(rx)+warn+paste+'<p class="lead">头煎'+(rx.secondMinutes? '与二煎均已':'已')+'完成。煎药机 '+(rx.machineId||'—')+'。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmEnd">结束煎煮</button>' });
+}
+function viewConc(which){
+  const rx = currentRx();
+  const start = which==='start';
+  return shell({
+    title: start?'开始浓缩':'结束浓缩', back:true,
+    right:'<button type="button" class="textbtn" data-act="back">返回</button>',
+    body: slip(rx)+(start? field('volumeBefore','浓缩前体积', ui.draft.volumeBefore||'', 'ml') : '<p class="lead">浓缩前体积 '+(rx.volumeBefore||'—')+' ml</p>'+field('volumeAfter','浓缩后体积', ui.draft.volumeAfter||'', 'ml'))+errHtml(),
+    foot:'<button type="button" class="btn primary" data-act="'+(start?'saveConcStart':'saveConcEnd')+'">保存</button>'
+  });
+}
+function viewSettle(){
+  const rx = currentRx();
+  const started = rx.timers && rx.timers.settle ? fmt(rx.timers.settle.start) : '刚刚';
+  return shell({ title:'沉淀', back:true, body: slip(rx)+'<div class="okbox"><b>沉淀已开始</b><p>开始时间 '+started+'。确认沉淀完成后结束。</p></div>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmSettle">结束沉淀</button>' });
+}
+function viewPaste(){
+  const rx = currentRx();
+  return shell({ title:'收膏', back:true, body: slip(rx)+'<p class="lead">沉淀已结束。确认膏体已收取，且分装信息与处方一致。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmPaste">确认收膏</button>' });
+}
+function viewPack(){
+  const rx = currentRx();
+  const special = hasTag(rx,'另包');
+  const shot = !!ui.draft.shot;
+  const photo = special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>'+herbList(rx.herbs.filter(h=>h.tag==='另包'))+'<div class="camera'+(shot?' is-shot':'')+'">'+bowl()+'<span>'+(shot?'另包已拍摄':'拍摄另包药品')+'</span></div>' : herbList(rx.herbs);
+  const foot = (special && !shot ? '<button type="button" class="btn primary" data-act="shoot">拍摄另包留底</button>' : '<button type="button" class="btn primary" data-act="confirmPack">确认打包并打印</button>');
+  return shell({ title:'打包', back:true, body: slip(rx)+photo+'<p class="lead">完成后自动发送标签打印任务，共 '+rx.doses+' 份。</p>'+errHtml(), foot });
+}
+function viewShip(){
+  const rx = currentRx();
+  return shell({ title:'发药', back:true, body: slip(rx)+'<dl class="kv"><div><dt>取药方式</dt><dd>'+esc(rx.deliver)+'</dd></div><div><dt>电话</dt><dd>'+esc(rx.phone||'—')+'</dd></div><div><dt>地址</dt><dd>'+esc(rx.address||'到店自取')+'</dd></div><div><dt>数量</dt><dd>'+rx.doses+(rx.doseUnit||'剂')+'</dd></div></dl><p class="lead">核对患者、数量和标签后再发药。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmShip">核对并发药</button>' });
+}
+function viewDecoctQc(){
+  const rx = currentRx();
+  if (!rx) return shell({ title:'煎药抽检', back:true, body:'<p class="lead">检查药液量是否合格，标准 −2%～+2%。选择合格则保存；不合格需选择浓缩或重煎。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="qc-decoct">扫描处方</button>' });
+  const actual = parseFloat(ui.draft.actualVolume);
+  const dev = rx.theoryVolume && actual ? ((actual-rx.theoryVolume)/rx.theoryVolume*100) : null;
+  return shell({ title:'煎药抽检', back:true, body: slip(rx)+'<p class="lead">理论药液量 '+rx.theoryVolume+' ml。'+(dev===null?'':('当前偏差 '+dev.toFixed(1)+'%。'))+'</p>'+field('actualVolume','实际药液量', ui.draft.actualVolume||'', 'ml')+'<p class="lead">是否合格</p>'+seg('qualified', ui.draft.qualified||'yes', [{value:'yes',label:'合格'},{value:'no',label:'不合格',tone:'bad'}])+errHtml(), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="qc-decoct">重扫处方</button><button type="button" class="btn primary" data-act="saveDecoctQc">保存</button>' });
+}
+function viewFormulaQc(){
+  const rx = currentRx();
+  const linked = ui.btOn && ui.btScale;
+  const status = !ui.btOn ? '蓝牙未开启' : (ui.btScale ? '已连接 '+ui.btScale.name : '蓝牙已开，未连接电子秤');
+  const head = '<p class="'+(linked?'okbox':'warnbox')+'">'+esc(status)+'</p>';
+  const right = '<button type="button" class="iconbtn" data-act="openBt" aria-label="蓝牙">'+icon('scale')+'</button>';
+  if (!rx) return shell({ title:'配方抽检', back:true, right, body: head+'<p class="lead">先打开蓝牙并连接电子秤，再扫描处方。称重后填写实际药味，系统按 −2%～+2% 判断总药量。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="qc-formula">扫描处方</button>' });
+  const theory = theoryWeight(rx);
+  return shell({ title:'配方抽检', back:true, right, body: head+slip(rx)+herbList(rx.herbs)+'<p class="lead">理论总重 '+theory+' g · 药味 '+rx.herbs.length+' 味</p><p class="lead">称重样例</p>'+seg('bias', ui.draft.bias||'ok', [{value:'ok',label:'合格样'},{value:'bad',label:'偏差样',tone:'bad'}])+field('actualWeight','实际重量', ui.draft.actualWeight||'', '克')+field('actualFlavors','实际药味', ui.draft.actualFlavors||'', '味')+errHtml(), foot:'<button type="button" class="btn ghost" data-act="weigh" '+(linked?'':'disabled')+'>称重</button><button type="button" class="btn primary" data-act="saveFormula">完成</button>' });
+}
+function viewPatrol(){
+  const m = db.machines.find(x => x.id===ui.screen.machineId);
+  if (!m) return shell({ title:'机器巡检', back:true, body:'<p class="lead">扫描煎药机条码，记录运行、卫生和消毒情况。结果同步到 Web「基础模块 / 煎药机管理」。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="patrol">扫描煎药机</button>' });
+  const hist = (m.inspections||[]).slice(0,3).map(r => '<li><div><b>'+(r.normal==='yes'&&r.clean==='yes'&&r.sterile==='yes'?'正常':'含异常')+'</b><span>'+fmt(r.time)+'</span></div><p>'+esc(r.operator)+' · 运行'+(r.normal==='yes'?'正常':'异常')+' / 卫生'+(r.clean==='yes'?'合格':'不合格')+' / '+(r.sterile==='yes'?'已消毒':'未消毒')+'</p></li>').join('');
+  return shell({ title:'机器巡检', back:true, body:'<div class="machine-row"><b>'+esc(m.name)+'</b><span>'+esc(m.id)+' · '+esc(m.area)+'</span></div><p class="lead">是否正常</p>'+seg('normal', ui.draft.normal||'yes', [{value:'yes',label:'是'},{value:'no',label:'否',tone:'bad'}])+'<p class="lead">卫生是否合格</p>'+seg('clean', ui.draft.clean||'yes', [{value:'yes',label:'是'},{value:'no',label:'否',tone:'bad'}])+'<p class="lead">是否消毒</p>'+seg('sterile', ui.draft.sterile||'yes', [{value:'yes',label:'是'},{value:'no',label:'否',tone:'bad'}])+errHtml()+(hist?'<h2 class="sec">最近记录</h2><ol class="time">'+hist+'</ol>':''), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="patrol">重扫</button><button type="button" class="btn primary" data-act="savePatrol">保存</button>' });
+}
+function viewQuery(){
+  const rx = currentRx();
+  if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
+  const qc = (rx.qc||[]).length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+rx.qc.map(q => '<li><span>'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(q.action):'')+'</span><b>'+esc(q.operator)+'</b></li><li><span>'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
+  const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><div class="shot-frame">'+esc(p.kind)+'</div><figcaption>'+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
+  const job = rx.printJob ? '<h2 class="sec">打印</h2>'+labelHtml(rx) : '';
+  return shell({ title:'处方查询', back:true, body: slip(rx)+'<h2 class="sec">饮片</h2>'+herbList(rx.herbs)+timeline(rx)+qc+photos+job, foot: nextStepControl(rx)+'<button type="button" class="btn ghost" data-act="openScan" data-ctx="query">扫描其他处方</button>' });
+}
+function viewResult(){
+  const r = ui.result || { title:'已完成', actions:[] };
+  const rx = r.rxId ? findRx(r.rxId) : null;
+  const lines = (r.lines||[]).length ? '<ul class="herbs">'+r.lines.map(x => '<li><span>'+esc(x)+'</span></li>').join('')+'</ul>' : '';
+  const next = rx ? nextStepControl(rx) : '';
+  const acts = (r.actions||[]).map(a => '<button type="button" class="btn '+(a.primary && !next ?'primary':'ghost')+'" data-act="'+esc(a.act)+'"'+(a.id?' data-id="'+esc(a.id)+'"':'')+'>'+esc(a.label)+'</button>').join('');
+  return shell({ title:'操作结果', back:true, body:'<div class="result-hero"><div class="big-seal">'+esc(r.seal||'成')+'</div><h2>'+esc(r.title)+'</h2><p class="lead">'+esc(r.sub||'')+'</p></div>'+(rx?slip(rx):'')+(r.extra||'')+lines, foot: next+acts });
+}
+
+const views = {
+  login:viewLogin, home:viewHome, dispense:viewDispense, dup:viewDup, review:viewReview, bind:viewBind,
+  soak:viewSoak, soakQuery:viewSoakQuery, special:viewSpecial, pre:()=>viewHerbAction('pre'), after:()=>viewHerbAction('after'),
+  decoct:viewDecoct, second:viewSecond, end:viewEnd, concStart:()=>viewConc('start'), concEnd:()=>viewConc('end'),
+  settle:viewSettle, paste:viewPaste, pack:viewPack, ship:viewShip, decoctQc:viewDecoctQc, formulaQc:viewFormulaQc,
+  patrol:viewPatrol, query:viewQuery, result:viewResult
+};
+
+function scanItems(ctx){
+  if (ctx==='login' || ctx==='dispense-emp') return employees.map(e => ({ code:e.no, title:e.name, sub:e.role+' · '+e.no, group:'员工号' }));
+  if (ctx==='bucket') {
+    const free = db.buckets.filter(b => !b.rxId);
+    return free.map(b => ({ code:b.rfid, title:b.id, sub:b.rfid, group:'空桶' }));
+  }
+  if (ctx==='machine' || ctx==='patrol') return db.machines.map(m => ({ code:m.id, title:m.name, sub:m.id+' · '+m.area, group:'煎药机' }));
+  let list = db.rxs.slice();
+  if (ctx==='qc-formula') list = list.filter(r => r.status!=='待配药' && theoryWeight(r)>0);
+  if (ctx==='qc-decoct') list = list.filter(r => LIQUID.includes(r.status) && r.theoryVolume);
+  if (ctx==='dispense-rx') list.sort((a,b) => (a.status==='待配药'?0:1) - (b.status==='待配药'?0:1));
+  return list.map(r => ({ code:r.id, title:r.patient+' · '+r.type, sub:r.status+' · '+r.id, group:'处方' }));
+}
+function renderModal(){
+  const m = ui.modal;
+  if (!m) return '';
+  if (m.type==='settings') {
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>地址设置</strong><button type="button" data-act="closeModal">关闭</button></header><div class="sheet-list"><label class="field"><span>服务器地址</span><input data-field="host" value="'+esc(ui.draft.host||'')+'" autocomplete="off"></label><label class="field"><span>端口</span><input data-field="port" value="'+esc(ui.draft.port||'')+'" autocomplete="off"></label><label class="field"><span>机构名称</span><input data-field="org" value="'+esc(ui.draft.org||'')+'" autocomplete="off"></label>'+errHtml()+'</div><div class="sheet-foot"><button type="button" class="btn primary" data-act="saveSettings">保存</button></div></div></div>';
+  }
+  if (m.type==='scan') {
+    const items = scanItems(m.context);
+    let last = '';
+    const rows = items.map(item => {
+      const head = item.group!==last ? '<div class="group-label">'+esc(item.group)+'</div>' : '';
+      last = item.group;
+      return head+'<button type="button" class="scan-row" data-act="pick" data-ctx="'+esc(m.context)+'" data-code="'+esc(item.code)+'" data-hit="'+esc(item.title+' '+item.sub)+'"><b>'+esc(item.title)+'</b><small>'+esc(item.sub)+'</small></button>';
+    }).join('') || '<p class="sheet-tip">没有可扫描的对象。</p>';
+    const tip = m.context==='login' ? '<p class="sheet-tip">走完全程可登录主管沈知衡。换岗位即可看到权限交接。</p>' : '';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>扫描</strong><button type="button" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
+  }
+  if (m.type==='choice') {
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>煎煮已结束</strong><button type="button" data-act="closeModal">关闭</button></header><p class="sheet-tip">代煎可以浓缩，也可以直接打包。本方未强制浓缩。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="chooseConc" data-id="'+esc(m.rxId)+'">开始浓缩</button><button type="button" class="btn ghost" data-act="choosePack" data-id="'+esc(m.rxId)+'">直接打包</button></div></div></div>';
+  }
+  if (m.type==='qcDecoct') {
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong></header><p class="sheet-tip">实际 '+esc(m.actual)+' ml，理论 '+esc(m.theory)+' ml，偏差 '+Number(m.dev).toFixed(1)+'%。请选择处理方式。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="qcHandle" data-handle="conc">浓缩</button><button type="button" class="btn ghost" data-act="qcHandle" data-handle="redecoct">重煎</button></div></div></div>';
+  }
+  if (m.type==='qcFormula') {
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong></header><p class="sheet-tip">'+esc(m.reason)+'。实际 '+esc(m.actual)+' g / 理论 '+esc(m.theory)+' g，药味 '+esc(m.flavors)+'。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="formulaHandle" data-handle="redeploy">重新调配</button><button type="button" class="btn ghost" data-act="formulaHandle" data-handle="supplement">补药</button></div></div></div>';
+  }
+  if (m.type==='bt') {
+    const scales = SCALES.map(s => '<button type="button" class="scan-row" data-act="connectScale" data-id="'+esc(s.id)+'"><b>'+esc(s.name)+'</b><small>'+esc(s.place)+' · '+esc(s.id)+'</small></button>').join('');
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>蓝牙</strong><button type="button" data-act="closeModal">关闭</button></header><div class="sheet-list"><p class="lead">手册要求先打开蓝牙，再选择电子秤配对。</p><button type="button" class="btn '+(ui.btOn?'primary':'ghost')+'" data-act="toggleBt">'+(ui.btOn?'蓝牙已开启':'打开蓝牙')+'</button>'+scales+errHtml()+'</div></div></div>';
+  }
+  return '';
+}
+function renderPhone(){
+  const name = ui.screen.name;
+  const view = views[name] || viewLogin;
+  const fab = name==='login' ? '<button type="button" class="settings-fab" data-act="openSettings">设置</button>' : '';
+  document.getElementById('viewport').innerHTML = '<div class="scroll">'+view()+'</div>'+fab+renderModal();
+}
+function renderDesk(){
+  const rx = ui.focusId ? findRx(ui.focusId) : null;
+  const pipe = rx ? '<div class="meta-now"><span>当前处方</span><b>'+esc(rx.patient)+' · '+esc(rx.type)+'</b><span>'+esc(rx.id)+' · '+esc(rx.status)+'</span><ol class="pipe">'+stepStates(rx).map(s => '<li class="'+s.state+'">'+esc(s.label)+'</li>').join('')+'</ol></div>' : '<div class="meta-now"><b>尚未选中处方</b><span>从手机里扫描或点开待办后，这里会标出工序走到哪一步。</span></div>';
+  const flows = [
+    ['代煎','配药 → 复核 → 绑桶 → 浸泡 → 先煎（有则做）→ 煎煮 → 后下（有则做）→ 二煎（有时间则做）→ 结束 → 浓缩（可选）→ 打包打印 → 发药'],
+    ['代配 / 自煎 / 膏方自煎','配药 → 复核 → 打包打印 → 发药。自煎与膏方自煎在复核后即可打包。'],
+    ['膏方代煎','同代煎至结束煎煮，然后自动沉淀 → 结束沉淀 → 收膏 → 打包 → 发药。'],
+    ['膏方代配','配药 → 复核，即结束。']
+  ].map(([t,d]) => '<div class="flow-block"><h2>'+t+'</h2><p>'+d+'</p></div>').join('');
+  const cover = '<div class="cover">'+VISITS.map(([id,label]) => '<i class="'+(visited.has(id)?'on':'')+'">'+label+'</i>').join('')+'</div>';
+  const reset = ui.resetArm
+    ? '<div class="desk-actions"><button type="button" data-act="resetDo">确认恢复</button><button type="button" data-act="resetCancel">取消</button></div>'
+    : '<div class="desk-actions"><button type="button" data-act="resetAsk">恢复初始数据</button></div>';
+  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。主页扫描按处方状态进入下一页；抽检不合格会回到重煎、浓缩、重新调配或补药。</p><div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+visited.size+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset+'<p class="fine">手册来源：杭州唐古信息科技有限公司。绑桶在手册中是浸泡前的工序，手持正文未单列页面，原型放在主页扫描里完成。</p>';
+}
+function updateLive(){
+  document.querySelectorAll('[data-live]').forEach(el => {
+    const spec = el.dataset.live;
+    if (spec==='clock') { el.textContent = clock(); return; }
+    if (spec.startsWith('remain|')) {
+      const parts = spec.split('|');
+      const rx = findRx(parts[1]);
+      if (rx) el.textContent = remainText(rx, parts[2]);
+    }
+    if (spec.startsWith('bar|')) {
+      const rx = findRx(spec.split('|')[1]);
+      const t = rx && rx.timers && rx.timers.soak;
+      if (!rx) return;
+      let pct = 100;
+      if (t && !t.done) {
+        const total = t.minutes*60000;
+        pct = Math.max(0, Math.min(100, Math.round((Date.now()-t.start)/total*100)));
+      }
+      el.style.width = pct+'%';
+    }
+  });
+}
+function render(){
+  try {
+    prepare();
+    renderPhone();
+    renderDesk();
+    persist();
+  } catch (err) {
+    console.error(err);
+    const vp = document.getElementById('viewport');
+    if (vp) vp.innerHTML = '<pre style="white-space:pre-wrap;padding:16px;color:#6F2421">'+esc(err.stack||err.message)+'</pre>';
+  }
+}
+function persist(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ v:1, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
+  } catch (e) { /* ignore quota */ }
+}
+function restore(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || data.v!==1 || !data.db || !data.db.rxs) return false;
+    db = data.db;
+    user = data.userNo ? (employees.find(e => e.no===data.userNo)||null) : null;
+    visited = new Set(data.visited||[]);
+    ui.btOn = !!data.btOn;
+    ui.btScale = data.btScale || null;
+    ui.focusId = data.focusId || null;
+    return true;
+  } catch (e) { return false; }
+}
+function flashHome(tone, text, extra){
+  ui.flash = Object.assign({ tone, text }, extra||{});
+  ui.inlineError = '';
+  ui.modal = null;
+  ui.screen = { name: user ? 'home' : 'login' };
+  render();
+}
+function goHome(){
+  ui.flash = null;
+  ui.modal = null;
+  ui.inlineError = '';
+  ui.screen = { name: user ? 'home' : 'login' };
+  render();
+}
+function showResult(o){
+  const actions = (o.actions ? o.actions.slice() : [{ act:'home', label:user?'返回主页':'返回登录', primary:true }]);
+  if (o.rxId && allow('query') && !actions.some(a => a.act==='goQuery')) actions.push({ act:'goQuery', label:'查看流程', id:o.rxId });
+  ui.result = Object.assign({ seal:'成', lines:[], extra:'', sub:'' }, o, { actions });
+  ui.modal = null;
+  ui.inlineError = '';
+  ui.flash = null;
+  if (o.rxId) ui.focusId = o.rxId;
+  ui.screen = { name:'result', rxId:o.rxId||null };
+  render();
+}
+function preVariant(rx){
+  if (hasTag(rx,'先煎')) return 'confirm';
+  if (!rx.herbs.length || rx.forcePre) return 'pick';
+  return 'none';
+}
+function afterVariant(rx){
+  if (hasTag(rx,'后下')) return 'confirm';
+  if (rx.forceAfter) return 'pick';
+  return 'none';
+}
+function openDispense(pendingId){
+  if (user && !allow('dispense')) return flashHome('bad', noPerm('dispense'));
+  ui.draft = { empNo:'', empName:'', pendingRx: pendingId||'' };
+  ui.inlineError = '';
+  ui.screen = { name:'dispense', step:'emp', rxId: pendingId||null };
+  render();
+}
+function openReview(rx){
+  ui.focusId = rx.id;
+  ui.draft = { shot:false, reviewBranch:'', failReason:'数量不符' };
+  ui.screen = { name:'review', rxId:rx.id };
+  ui.inlineError = '';
+  render();
+}
+function openBind(rx){ ui.focusId=rx.id; ui.draft={ bucketId:'' }; ui.screen={name:'bind', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSoak(rx){ ui.focusId=rx.id; ui.draft={}; ui.screen={name:'soak', rxId:rx.id}; ui.inlineError=''; render(); }
+function openDecoct(rx){
+  ui.focusId=rx.id;
+  ui.draft={ minutes:String(rx.decoctMinutes||40), machineId:'' };
+  ui.screen={name:'decoct', rxId:rx.id};
+  ui.inlineError='';
+  render();
+}
+function openSecond(rx){ ui.focusId=rx.id; ui.draft={ second:String(rx.secondMinutes||20) }; ui.screen={name:'second', rxId:rx.id}; ui.inlineError=''; render(); }
+function openEnd(rx){ ui.focusId=rx.id; ui.draft={}; ui.screen={name:'end', rxId:rx.id}; ui.inlineError=''; render(); }
+function openConcStart(rx){ ui.focusId=rx.id; ui.draft={ volumeBefore:String(rx.theoryVolume||400) }; ui.screen={name:'concStart', rxId:rx.id}; ui.inlineError=''; render(); }
+function openConcEnd(rx){ ui.focusId=rx.id; ui.draft={ volumeAfter:String(Math.round((rx.volumeBefore||rx.theoryVolume||400)*0.5)) }; ui.screen={name:'concEnd', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSettle(rx){ ui.focusId=rx.id; ui.screen={name:'settle', rxId:rx.id}; ui.inlineError=''; render(); }
+function openPaste(rx){ ui.focusId=rx.id; ui.screen={name:'paste', rxId:rx.id}; ui.inlineError=''; render(); }
+function openPack(rx){ ui.focusId=rx.id; ui.draft={ shot:false }; ui.screen={name:'pack', rxId:rx.id}; ui.inlineError=''; render(); }
+function openShip(rx){ ui.focusId=rx.id; ui.screen={name:'ship', rxId:rx.id}; ui.inlineError=''; render(); }
+function openPre(rx){
+  if (rx.didPre) return flashHome('bad','该处方已完成先煎');
+  if (rx.status!=='已浸泡') return flashHome('bad','先煎需要处方处于已浸泡状态');
+  const variant = preVariant(rx);
+  if (variant==='none') return flashHome('bad','该处方没有先煎药品');
+  ui.focusId=rx.id; ui.draft={}; ui.screen={name:'pre', rxId:rx.id, variant}; ui.inlineError=''; render();
+}
+function openAfter(rx){
+  if (rx.didAfter || rx.status==='已后下') return flashHome('bad','该处方已完成后下');
+  if (!['煎煮中','二煎中'].includes(rx.status)) return flashHome('bad','后下需要处方已开始煎煮或二煎');
+  const variant = afterVariant(rx);
+  if (variant==='none') return flashHome('bad','该处方没有后下药品');
+  ui.focusId=rx.id; ui.draft={}; ui.screen={name:'after', rxId:rx.id, variant}; ui.inlineError=''; render();
+}
+function openPlanned(rx, screen){
+  const map = { review:openReview, bind:openBind, soak:openSoak, decoct:openDecoct, second:openSecond, end:openEnd, concStart:openConcStart, concEnd:openConcEnd, settle:openSettle, paste:openPaste, pack:openPack, ship:openShip, pre:openPre, after:openAfter };
+  if (screen==='dispense') return openDispense(rx.id);
+  if (map[screen]) return map[screen](rx);
+}
+function applyDecision(rx, decision){
+  if (!decision) return;
+  if (decision.kind==='info') return flashHome(rx.status==='已发药' || rx.type==='膏方代配' ? 'ok' : 'bad', decision.text);
+  if (decision.kind==='wait') {
+    const altOk = decision.alt && (!decision.altPerm || allow(decision.altPerm));
+    if (decision.perm && !allow(decision.perm)) {
+      if (altOk) return openPlanned(rx, decision.altScreen);
+      return flashHome('bad', noPerm(decision.perm));
+    }
+    return flashHome('wait', rx.patient+'的'+decision.label+'尚未结束，'+remainText(rx, decision.waitKey)+'。', { rx:rx.id, timer:decision.waitKey });
+  }
+  if (decision.kind==='choice') return openChoice(rx);
+  if (decision.kind==='go') {
+    const altOk = decision.alt && (!decision.altPerm || allow(decision.altPerm));
+    if (decision.perm && !allow(decision.perm)) {
+      if (altOk) return openPlanned(rx, decision.altScreen);
+      return flashHome('bad', noPerm(decision.perm));
+    }
+    return openPlanned(rx, decision.screen);
+  }
+}
+function openChoice(rx){
+  ui.focusId = rx.id;
+  const canC = allow('concentrate'), canP = allow('pack');
+  if (!canC && !canP) return flashHome('bad','当前工号没有浓缩或包装权限');
+  if (canC && !canP) return openConcStart(rx);
+  if (!canC && canP) return openPack(rx);
+  ui.modal = { type:'choice', rxId:rx.id };
+  ui.screen = { name:'home' };
+  render();
+}
+function handleHome(code){
+  const rx = findRx(code);
+  if (!rx) return flashHome('bad','无法识别该条码');
+  ui.focusId = rx.id;
+  if (rx.status==='待配药') return flashHome('bad','该处方尚未配药，请使用「配药扫描」。');
+  applyDecision(rx, plan(rx));
+}
+function tryDispense(code){
+  const rx = findRx(code);
+  ui.screen = { name:'dispense', step:'rx', rxId: rx?rx.id:null };
+  if (!rx) { ui.inlineError='未找到该处方'; render(); return; }
+  ui.focusId = rx.id;
+  if (rx.status!=='待配药') { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
+  rx.status = '已配药';
+  log(rx, '配药', ui.draft.empName, '配药完成');
+  mark('dispense');
+  showResult({ title:'配药成功', sub:'下一工序 · 复核 · 复核岗', seal:'配', rxId:rx.id, actions:[{act:'home', label:user?'返回主页':'返回登录', primary:true},{act:'openDispense', label:'继续配药'}] });
+}
+function pickedDrugs(){ return [...document.querySelectorAll('[data-drug]:checked')].map(el => el.dataset.drug); }
+function addDrugs(rx, names, tag){
+  names.forEach(name => { if (!rx.herbs.some(h => h.name===name)) rx.herbs.push({ name, amount:'适量', tag }); });
+}
+function rewindToDispense(rx){
+  freeBucket(rx);
+  rx.bucketId = null; rx.machineId = null; rx.status = '待配药';
+  rx.didPre = false; rx.didAfter = false; rx.secondStarted = false;
+  rx.concPath = null; rx.forceConcentrate = false; rx.printJob = null;
+  rx.timers = {}; rx.volumeBefore = null; rx.volumeAfter = null;
+}
+function pullToReview(rx){
+  freeBucket(rx);
+  rx.bucketId = null; rx.machineId = null; rx.status = '已配药';
+  rx.didPre = false; rx.didAfter = false; rx.secondStarted = false;
+  rx.concPath = null; rx.forceConcentrate = false; rx.printJob = null;
+  rx.timers = {}; rx.volumeBefore = null; rx.volumeAfter = null;
+}
+function finishAndContinue(id, key){
+  const rx = findRx(id);
+  if (!rx) return;
+  markTimerDone(rx, key);
+  const decision = plan(rx);
+  if (decision.kind==='go' && decision.perm && !allow(decision.perm)) {
+    return flashHome('ok', '时间已到。下一工序是「'+decision.label+'」，需要「'+(PERM_NAME[decision.perm]||'')+'」权限。');
+  }
+  ui.flash = null;
+  applyDecision(rx, decision);
+}
+function saveSettings(){
+  const host = (ui.draft.host||'').trim();
+  const port = (ui.draft.port||'').trim();
+  const org = (ui.draft.org||'').trim();
+  if (!host || !port || !org) { ui.inlineError='请完整填写地址、端口和机构名称'; render(); return; }
+  if (!/^\d+$/.test(port)) { ui.inlineError='端口需为数字'; render(); return; }
+  db.settings = { host, port, org };
+  mark('settings');
+  ui.modal = null;
+  flashHome('ok', '地址设置已保存');
+}
+function routeCode(ctx, code){
+  if (ctx==='login') {
+    const emp = findEmp(code);
+    if (!emp) { ui.inlineError='未识别员工号'; ui.modal={type:'scan', context:'login'}; render(); return; }
+    user = emp; mark('login');
+    ui.flash = { tone:'ok', text: emp.name+'已登录 · '+emp.role };
+    ui.screen = { name:'home' }; ui.inlineError=''; render(); return;
+  }
+  if (ctx==='dispense-emp') {
+    const emp = findEmp(code);
+    ui.screen = { name:'dispense', step:'emp', rxId: ui.draft.pendingRx||null };
+    if (!emp) { ui.inlineError='未识别员工号'; render(); return; }
+    if (!(emp.perms.includes('all') || emp.perms.includes('dispense'))) { ui.inlineError = emp.name+'没有配药权限'; render(); return; }
+    ui.draft.empNo = emp.no; ui.draft.empName = emp.name; ui.inlineError='';
+    ui.screen = { name:'dispense', step:'rx', rxId: ui.draft.pendingRx||null }; render(); return;
+  }
+  if (ctx==='dispense-rx') return tryDispense(code);
+  if (ctx==='home') return handleHome(code);
+  if (ctx==='bucket') {
+    const b = findBucket(code);
+    const rx = currentRx();
+    if (!b) { ui.inlineError='未识别煎药桶'; render(); return; }
+    if (b.rxId && rx && b.rxId!==rx.id) { ui.inlineError='该桶已绑定其他处方'; render(); return; }
+    ui.draft.bucketId = b.id; ui.inlineError=''; render(); return;
+  }
+  if (ctx==='machine') {
+    const m = findMachine(code);
+    if (!m) { ui.inlineError='未识别煎药机'; render(); return; }
+    ui.draft.machineId = m.id; ui.inlineError=''; render(); return;
+  }
+  if (ctx==='special') return handleSpecial(code);
+  if (ctx==='qc-decoct') return pickQc(code, 'decoct');
+  if (ctx==='qc-formula') return pickQc(code, 'formula');
+  if (ctx==='patrol') {
+    const m = findMachine(code);
+    if (!m) { ui.inlineError='未识别煎药机'; ui.screen={name:'patrol'}; render(); return; }
+    ui.draft.normal='yes'; ui.draft.clean='yes'; ui.draft.sterile='yes'; ui.inlineError='';
+    ui.screen = { name:'patrol', machineId:m.id }; render(); return;
+  }
+  if (ctx==='query') {
+    const rx = findRx(code);
+    if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:'query', rxId:null}; render(); return; }
+    ui.focusId = rx.id; mark('query'); ui.inlineError=''; ui.screen={name:'query', rxId:rx.id}; render();
+  }
+}
+function handleSpecial(code){
+  const rx = findRx(code);
+  if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:'special'}; render(); return; }
+  ui.focusId = rx.id;
+  if (rx.status==='已浸泡') {
+    if (!allow('preDecoct')) return flashHome('bad', noPerm('preDecoct'));
+    return openPre(rx);
+  }
+  if (rx.status==='煎煮中') {
+    if (!allow('afterAdd')) return flashHome('bad', noPerm('afterAdd'));
+    return openAfter(rx);
+  }
+  flashHome('bad', '当前状态为「'+rx.status+'」。先煎需已浸泡，后下需已开始煎煮。');
+}
+function pickQc(code, kind){
+  const rx = findRx(code);
+  const screen = kind==='decoct' ? 'decoctQc' : 'formulaQc';
+  if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:screen, rxId:null}; render(); return; }
+  if (kind==='decoct') {
+    if (!LIQUID.includes(rx.status) || !rx.theoryVolume) { ui.inlineError='该处方还没有可抽检的药液'; ui.screen={name:screen, rxId:null}; render(); return; }
+    ui.draft.actualVolume = String(rx.theoryVolume); ui.draft.qualified='yes'; ui.draft.forcePass='';
+  } else {
+    if (rx.status==='待配药' || !theoryWeight(rx)) { ui.inlineError='请先完成配药，并确保有理论总重'; ui.screen={name:screen, rxId:null}; render(); return; }
+    ui.draft.actualWeight=''; ui.draft.actualFlavors=String(rx.herbs.length); ui.draft.bias='ok';
+  }
+  ui.focusId = rx.id; ui.inlineError=''; ui.screen={name:screen, rxId:rx.id}; render();
+}
+function syncFields(){
+  document.querySelectorAll('[data-field]').forEach(el => {
+    if (el.tagName==='BUTTON' || !('value' in el)) return;
+    ui.draft[el.dataset.field] = el.value;
+  });
+}
+function onClick(e){
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act==='closeModal' && e.target.closest('.sheet')) return;
+  ui.flash = null;
+  syncFields();
+  prepare();
+  const id = btn.dataset.id;
+  const code = btn.dataset.code;
+  if (act==='dismiss') { ui.flash=null; render(); return; }
+  if (act==='closeModal') { ui.modal=null; ui.inlineError=''; render(); return; }
+  if (act==='back' || act==='home') return goHome();
+  if (act==='logout') { user=null; ui.flash=null; ui.modal=null; ui.screen={name:'login'}; render(); return; }
+  if (act==='openSettings') {
+    ui.draft.host=db.settings.host; ui.draft.port=db.settings.port; ui.draft.org=db.settings.org; ui.inlineError='';
+    ui.modal={type:'settings'}; render(); return;
+  }
+  if (act==='saveSettings') return saveSettings();
+  if (act==='openScan') { ui.modal={type:'scan', context:btn.dataset.ctx}; ui.inlineError=''; render(); return; }
+  if (act==='pick') { ui.modal=null; return routeCode(btn.dataset.ctx, code); }
+  if (act==='manualScan') {
+    const ctx = ui.modal && ui.modal.context;
+    const input = document.querySelector('[data-scan-input]');
+    const typed = (input && input.value || '').trim();
+    if (!typed) { ui.inlineError='请输入条码'; render(); return; }
+    ui.modal=null; return routeCode(ctx, typed);
+  }
+  if (act==='openDispense') return openDispense(btn.dataset.id || null);
+  if (act==='locked') return flashHome('bad', '当前工号不能使用「'+(btn.dataset.need||'该功能')+'」。');
+  if (act==='todo') {
+    const rx = findRx(id); if (!rx) return;
+    ui.focusId = rx.id;
+    if (rx.status==='待配药') return openDispense(rx.id);
+    const p = plan(rx);
+    if (p.kind==='go' && p.perm && !allow(p.perm) && p.alt && allow(p.altPerm)) return openPlanned(rx, p.altScreen);
+    return applyDecision(rx, p);
+  }
+  if (act==='todoAlt') {
+    const rx = findRx(id); if (!rx) return;
+    ui.focusId = rx.id;
+    if (btn.dataset.screen==='pre') return allow('preDecoct') ? openPre(rx) : flashHome('bad', noPerm('preDecoct'));
+    if (btn.dataset.screen==='after') return allow('afterAdd') ? openAfter(rx) : flashHome('bad', noPerm('afterAdd'));
+  }
+  if (act==='finishTimer') return finishAndContinue(id, btn.dataset.timer);
+  if (act==='continueRx') {
+    const rx = findRx(id); if (!rx) return;
+    ui.focusId = rx.id;
+    if (rx.status==='待配药') return openDispense(rx.id);
+    return applyDecision(rx, plan(rx));
+  }
+  if (act==='confirmDup') {
+    const rx = currentRx();
+    log(rx, '配药', ui.draft.empName||'配药员', '确认重复配药，未改变状态');
+    return showResult({ title:'已记录确认', sub:'处方状态保持不变', seal:'注', rxId:rx.id });
+  }
+  if (act==='shoot') { ui.draft.shot=true; ui.inlineError=''; render(); return; }
+  if (act==='reshoot') { ui.draft.shot=false; ui.draft.reviewBranch=''; render(); return; }
+  if (act==='reviewFail') { ui.draft.reviewBranch='fail'; render(); return; }
+  if (act==='reviewPass' || act==='reviewSubmitFail') {
+    const rx = currentRx();
+    if (!ui.draft.shot) { ui.inlineError='请先拍照留底'; render(); return; }
+    const pass = act==='reviewPass';
+    rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption: pass?'复核通过':('不通过 · '+(ui.draft.failReason||'数量不符')) });
+    if (pass) { rx.status='已复核'; log(rx,'复核',user.name,'复核通过'); }
+    else { rx.status='复核不通过'; log(rx,'复核',user.name,'不通过 · '+(ui.draft.failReason||'数量不符')); }
+    mark('review');
+    return showResult({ title: pass?'复核完成':'复核不通过', sub: pass?nextHint(rx):'可重新扫描该处方，再次复核。', seal: pass?'核':'驳', rxId:rx.id });
+  }
+  if (act==='confirmBind') {
+    const rx = currentRx(); const b = db.buckets.find(x => x.id===ui.draft.bucketId);
+    if (!b) { ui.inlineError='请扫描煎药桶'; render(); return; }
+    db.buckets.forEach(x => { if (x.rxId===rx.id) x.rxId=null; });
+    b.rxId = rx.id; rx.bucketId = b.id; rx.status='已绑桶';
+    log(rx,'绑桶',user.name,b.id+' / '+b.rfid); mark('bind');
+    return showResult({ title:'绑桶完成', sub:'下一工序 · 开始浸泡 · 浸泡岗', seal:'桶', rxId:rx.id });
+  }
+  if (act==='confirmSoak') {
+    const rx = currentRx();
+    rx.status='浸泡中';
+    rx.timers.soak = { start:Date.now(), minutes:rx.soakMinutes||30, done:false };
+    const names = rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、');
+    log(rx,'开始浸泡',user.name,'预计 '+(rx.soakMinutes||30)+' 分钟'+(names?'，含先煎 '+names:''));
+    mark('soak');
+    return showResult({ title:'浸泡已开始', sub: needPre(rx)?'已提示先煎药品。浸泡完成后建议先煎，再煎煮。':'浸泡完成后扫描处方，开始煎煮。', seal:'浸', rxId:rx.id });
+  }
+  if (act==='confirmPre' || act==='confirmAfter') {
+    const rx = currentRx();
+    const pre = act==='confirmPre';
+    const variant = ui.screen.variant;
+    let names = [];
+    if (variant==='pick') {
+      names = pickedDrugs();
+      if (!names.length) { ui.inlineError='请至少选择一种药品'; render(); return; }
+      addDrugs(rx, names, pre?'先煎':'后下');
+    } else names = rx.herbs.filter(h => h.tag===(pre?'先煎':'后下')).map(h => h.name);
+    if (pre) { rx.didPre=true; rx.status='已先煎'; log(rx,'先煎',user.name,names.join('、')); mark('pre'); }
+    else { rx.didAfter=true; if (rx.status!=='二煎中') rx.status='已后下'; log(rx,'后下',user.name,names.join('、')); mark('after'); }
+    return showResult({ title: pre?'先煎已完成':'后下已完成', sub: nextHint(rx), seal: pre?'先':'后', rxId:rx.id, lines:names });
+  }
+  if (act==='goPre') { const rx=currentRx(); if (!allow('preDecoct')) { ui.inlineError=noPerm('preDecoct'); render(); return; } return openPre(rx); }
+  if (act==='goAfter') { const rx=currentRx(); if (!allow('afterAdd')) { ui.inlineError=noPerm('afterAdd'); render(); return; } return openAfter(rx); }
+  if (act==='confirmDecoct') {
+    const rx = currentRx();
+    const minutes = parseInt(ui.draft.minutes, 10);
+    const m = findMachine(ui.draft.machineId);
+    if (!minutes || minutes<1 || minutes>240) { ui.inlineError='煎药时间需在 1–240 分钟'; render(); return; }
+    if (!m) { ui.inlineError='请扫描煎药机'; render(); return; }
+    rx.decoctMinutes = minutes; rx.machineId = m.id; rx.status='煎煮中'; rx.secondStarted=false;
+    rx.timers.decoct = { start:Date.now(), minutes, done:false };
+    rx.timers.second = null;
+    log(rx,'开始煎煮',user.name,m.name+'，头煎 '+minutes+' 分钟'+(needPre(rx)&&!rx.didPre?'，未先煎':''));
+    mark('decoct');
+    return showResult({ title:'煎煮已开始', sub: rx.secondMinutes?('头煎完成后可二煎 '+rx.secondMinutes+' 分钟'):'头煎完成后可结束煎煮', seal:'煮', rxId:rx.id, lines:[m.name+' · '+m.id] });
+  }
+  if (act==='confirmSecond') {
+    const rx = currentRx();
+    const minutes = parseInt(ui.draft.second, 10);
+    if (!minutes || minutes<1 || minutes>180) { ui.inlineError='请填写二煎时间'; render(); return; }
+    rx.secondMinutes = minutes; rx.secondStarted = true; rx.status='二煎中';
+    rx.timers.second = { start:Date.now(), minutes, done:false };
+    log(rx,'开始二煎',user.name, minutes+' 分钟'); mark('second');
+    return showResult({ title:'二煎已开始', sub:'二煎完成后可结束煎煮', seal:'二', rxId:rx.id });
+  }
+  if (act==='confirmEnd') {
+    const rx = currentRx();
+    if (!timerDone(rx,'decoct')) { ui.inlineError='头煎尚未完成'; render(); return; }
+    if (rx.secondMinutes>0 && !rx.secondStarted) { ui.inlineError='本方有二煎时间，请先开始二煎'; render(); return; }
+    if (rx.secondStarted && !timerDone(rx,'second')) { ui.inlineError='二煎尚未完成'; render(); return; }
+    freeBucket(rx);
+    log(rx,'结束煎煮',user.name, rx.machineId?('煎药机 '+rx.machineId):'');
+    mark('end');
+    const mustConc = rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes';
+    if (rx.type==='膏方代煎' && !mustConc) {
+      rx.status='沉淀中';
+      rx.timers.settle = { start:Date.now(), minutes:40, done:false };
+      log(rx,'开始沉淀','系统','膏方结束煎煮后自动开始沉淀');
+      return showResult({ title:'煎煮已结束', sub:'已自动开始沉淀。可直接结束沉淀。', seal:'沉', rxId:rx.id });
+    }
+    rx.status='已结束煎煮';
+    const sub = mustConc ? '本方需要浓缩，请开始浓缩' : '可以开始浓缩，也可以直接打包';
+    return showResult({ title:'煎煮已结束', sub, seal:'成', rxId:rx.id });
+  }
+  if (act==='saveConcStart') {
+    const rx = currentRx();
+    const v = parseFloat(ui.draft.volumeBefore);
+    if (!v || v<=0) { ui.inlineError='请填写浓缩前体积'; render(); return; }
+    rx.volumeBefore=v; rx.concPath='yes'; rx.status='浓缩中';
+    log(rx,'开始浓缩',user.name,'浓缩前 '+v+'ml'); mark('concStart');
+    return showResult({ title:'浓缩已开始', sub:'完成后扫描处方，填写浓缩后体积。', seal:'浓', rxId:rx.id });
+  }
+  if (act==='saveConcEnd') {
+    const rx = currentRx();
+    const after = parseFloat(ui.draft.volumeAfter);
+    const before = rx.volumeBefore || rx.theoryVolume || 0;
+    if (!after || after<=0) { ui.inlineError='请填写浓缩后体积'; render(); return; }
+    if (before && after>=before) { ui.inlineError='浓缩后体积需小于浓缩前体积'; render(); return; }
+    rx.volumeAfter = after;
+    log(rx,'结束浓缩',user.name, before+'ml → '+after+'ml'); mark('concEnd');
+    if (rx.type==='膏方代煎') {
+      rx.status='沉淀中';
+      rx.timers.settle = { start:Date.now(), minutes:40, done:false };
+      log(rx,'开始沉淀','系统','浓缩结束后自动开始沉淀');
+      return showResult({ title:'浓缩已结束', sub:'膏方已自动开始沉淀', seal:'浓', rxId:rx.id });
+    }
+    rx.status='已结束浓缩';
+    return showResult({ title:'浓缩已结束', sub:'下一工序 · 打包 · 包装岗', seal:'浓', rxId:rx.id });
+  }
+  if (act==='confirmSettle') {
+    const rx = currentRx(); rx.status='已结束沉淀';
+    log(rx,'结束沉淀',user.name,'该处方已结束沉淀'); mark('settle');
+    return showResult({ title:'该处方已结束沉淀', sub:'下一工序 · 收膏 · 收膏岗', seal:'沉', rxId:rx.id });
+  }
+  if (act==='confirmPaste') {
+    const rx = currentRx(); rx.status='已收膏';
+    log(rx,'收膏',user.name,'收膏完成'); mark('paste');
+    return showResult({ title:'收膏完成', sub:'下一工序 · 打包 · 包装岗', seal:'膏', rxId:rx.id });
+  }
+  if (act==='confirmPack') {
+    const rx = currentRx();
+    if (hasTag(rx,'另包') && !ui.draft.shot) { ui.inlineError='另包药品需先拍照留底'; render(); return; }
+    if (hasTag(rx,'另包')) rx.photos.push({ kind:'另包', operator:user.name, time:Date.now(), caption:'另包留底' });
+    db.seq = (db.seq||100)+1;
+    rx.printJob = { id:'DY'+stamp()+db.seq, time:Date.now(), copies:rx.doses };
+    if (rx.status==='已结束煎煮') rx.concPath = rx.concPath || 'no';
+    rx.status='已打包'; freeBucket(rx);
+    log(rx,'打包',user.name,'已发送打印任务 '+rx.printJob.id); mark('pack');
+    return showResult({ title:'打包完成', sub:'标签打印任务已发送', seal:'包', rxId:rx.id, extra:labelHtml(rx) });
+  }
+  if (act==='confirmShip') {
+    const rx = currentRx(); rx.status='已发药';
+    log(rx,'发药',user.name, rx.deliver+' · '+(rx.address||'到店自取')); mark('ship');
+    return showResult({ title:'发药完成', sub:'这张处方的业务已经走完，流程记录可继续查询。', seal:'发', rxId:rx.id });
+  }
+  if (act==='openSpecial') { if (!allowSpecial()) return flashHome('bad','当前工号没有先煎或后下权限'); ui.screen={name:'special'}; ui.inlineError=''; render(); return; }
+  if (act==='openSoakQuery') { if (!allow('soakQuery')) return flashHome('bad', noPerm('soakQuery')); mark('soakQuery'); ui.screen={name:'soakQuery'}; render(); return; }
+  if (act==='openDecoctQc') { if (!allow('decoctQc')) return flashHome('bad', noPerm('decoctQc')); ui.screen={name:'decoctQc', rxId:null}; ui.inlineError=''; render(); return; }
+  if (act==='openFormulaQc') { if (!allow('formulaQc')) return flashHome('bad', noPerm('formulaQc')); ui.screen={name:'formulaQc', rxId:null}; ui.inlineError=''; render(); return; }
+  if (act==='openPatrol') { if (!allow('patrol')) return flashHome('bad', noPerm('patrol')); ui.screen={name:'patrol'}; ui.inlineError=''; render(); return; }
+  if (act==='openQuery') { if (!allow('query')) return flashHome('bad', noPerm('query')); ui.screen={name:'query', rxId:null}; ui.inlineError=''; render(); return; }
+  if (act==='goQuery') {
+    if (!allow('query')) return flashHome('bad', noPerm('query'));
+    mark('query'); ui.focusId=id; ui.screen={name:'query', rxId:id}; render(); return;
+  }
+  if (act==='chooseConc') { ui.modal=null; return openConcStart(findRx(id)); }
+  if (act==='choosePack') { ui.modal=null; return openPack(findRx(id)); }
+  if (act==='seg') { ui.draft[btn.dataset.field]=btn.dataset.value; render(); return; }
+  if (act==='openBt') { ui.modal={type:'bt'}; ui.inlineError=''; render(); return; }
+  if (act==='toggleBt') { ui.btOn=!ui.btOn; if (!ui.btOn) ui.btScale=null; render(); return; }
+  if (act==='connectScale') {
+    if (!ui.btOn) { ui.inlineError='请先打开蓝牙'; render(); return; }
+    ui.btScale = SCALES.find(s => s.id===id)||null; ui.modal=null; ui.inlineError=''; render(); return;
+  }
+  if (act==='weigh') {
+    const rx = currentRx();
+    if (!ui.btOn || !ui.btScale) { ui.inlineError='请先打开蓝牙并连接电子秤'; render(); return; }
+    const theory = theoryWeight(rx);
+    const factor = ui.draft.bias==='bad' ? 0.93 : 1.004;
+    ui.draft.actualWeight = (theory*factor).toFixed(1); ui.inlineError=''; render(); return;
+  }
+  if (act==='saveFormula') return saveFormula();
+  if (act==='saveDecoctQc') return saveDecoctQc();
+  if (act==='qcHandle') return applyDecoctHandle(btn.dataset.handle);
+  if (act==='formulaHandle') return applyFormulaHandle(btn.dataset.handle);
+  if (act==='savePatrol') return savePatrol();
+  if (act==='resetAsk') { ui.resetArm=true; render(); return; }
+  if (act==='resetCancel') { ui.resetArm=false; render(); return; }
+  if (act==='resetDo') {
+    localStorage.removeItem(KEY);
+    db = buildDb(); user=null; visited=new Set();
+    ui.btOn=false; ui.btScale=null; ui.focusId=null; ui.flash=null; ui.modal=null; ui.result=null; ui.resetArm=false;
+    ui.screen={name:'login'}; render();
+  }
+}
+function saveDecoctQc(){
+  const rx = currentRx();
+  const actual = parseFloat(ui.draft.actualVolume);
+  if (!actual || actual<=0) { ui.inlineError='请填写实际药液量'; render(); return; }
+  const theory = rx.theoryVolume;
+  const dev = (actual-theory)/theory*100;
+  if ((ui.draft.qualified||'yes')==='yes') {
+    if (Math.abs(dev)>2 && ui.draft.forcePass!==String(actual)) {
+      ui.draft.forcePass = String(actual);
+      ui.inlineError = '偏差 '+dev.toFixed(1)+'%，超出 ±2%。再次点击保存则仍记为合格。';
+      render(); return;
+    }
+    rx.qc.push({ kind:'煎药抽检', pass:true, detail:'实际 '+actual+'ml / 理论 '+theory+'ml，偏差 '+dev.toFixed(1)+'%', operator:user.name, time:Date.now() });
+    log(rx,'煎药抽检',user.name,'合格'); mark('decoctQc');
+    return showResult({ title:'煎药抽检已保存', sub:'合格。结果将同步至 Web「业务管理 / 抽检列表 / 煎药抽检」。', seal:'检', rxId:rx.id });
+  }
+  ui.modal = { type:'qcDecoct', rxId:rx.id, actual, theory, dev };
+  render();
+}
+function applyDecoctHandle(handle){
+  const m = ui.modal; const rx = findRx(m.rxId);
+  rx.qc.push({ kind:'煎药抽检', pass:false, detail:'实际 '+m.actual+'ml / 理论 '+m.theory+'ml，偏差 '+Number(m.dev).toFixed(1)+'%', action: handle==='conc'?'浓缩':'重煎', operator:user.name, time:Date.now() });
+  if (handle==='redecoct') {
+    rx.machineId=null; rx.didAfter=false; rx.secondStarted=false; rx.forceConcentrate=false;
+    rx.concPath = rx.needConcentrate ? 'yes' : null;
+    rx.printJob=null; rx.volumeBefore=null; rx.volumeAfter=null;
+    if (rx.timers) { rx.timers.decoct=null; rx.timers.second=null; rx.timers.conc=null; }
+    rx.status = rx.didPre ? '已先煎' : '已浸泡';
+    log(rx,'煎药抽检',user.name,'不合格，退回重煎'); mark('decoctQc');
+    return showResult({ title:'已退回重煎', sub:'处方回到浸泡完成之后，请重新开始煎煮。', seal:'煎', rxId:rx.id });
+  }
+  rx.forceConcentrate = true; rx.concPath = 'yes';
+  if (['已结束煎煮','已结束浓缩','浓缩中','已打包','已发药','沉淀中','已结束沉淀','已收膏'].includes(rx.status) && rx.status!=='浓缩中') {
+    rx.status = '已结束煎煮'; rx.printJob = null;
+  }
+  log(rx,'煎药抽检',user.name,'不合格，转浓缩'); mark('decoctQc');
+  const waiting = !['已结束煎煮','浓缩中'].includes(rx.status);
+  showResult({ title:'已登记浓缩', sub: waiting?'请先完成并结束煎煮，结束后进入浓缩。':'下一工序 · 开始浓缩。结果将同步至 Web 煎药抽检。', seal:'浓', rxId:rx.id });
+}
+function saveFormula(){
+  const rx = currentRx();
+  if (!ui.btOn || !ui.btScale) { ui.inlineError='请先打开蓝牙并连接电子秤'; render(); return; }
+  const actual = parseFloat(ui.draft.actualWeight);
+  const flavors = parseInt(ui.draft.actualFlavors, 10);
+  const theory = theoryWeight(rx);
+  if (!actual) { ui.inlineError='请先称重'; render(); return; }
+  if (!flavors && flavors!==0) { ui.inlineError='请填写实际药味'; render(); return; }
+  const dev = (actual-theory)/theory*100;
+  const weightOk = Math.abs(dev) <= 2;
+  const flavorOk = flavors === rx.herbs.length;
+  if (weightOk && flavorOk) {
+    rx.qc.push({ kind:'配方抽检', pass:true, detail:'实际 '+actual+'g / 理论 '+theory+'g，偏差 '+dev.toFixed(1)+'%，药味 '+flavors, operator:user.name, time:Date.now() });
+    log(rx,'配方抽检',user.name,'合格'); mark('formulaQc');
+    return showResult({ title:'配方抽检已保存', sub:'合格。结果将同步至 Web「业务管理 / 抽检列表 / 配方抽检」。', seal:'检', rxId:rx.id });
+  }
+  ui.modal = { type:'qcFormula', rxId:rx.id, actual, theory, flavors, dev, reason: !weightOk?'总药量超出 ±2%':'药味数与处方不符' };
+  render();
+}
+function applyFormulaHandle(handle){
+  const m = ui.modal; const rx = findRx(m.rxId);
+  rx.qc.push({ kind:'配方抽检', pass:false, detail:'实际 '+m.actual+'g / 理论 '+m.theory+'g，药味 '+m.flavors, action: handle==='redeploy'?'重新调配':'补药', operator:user.name, time:Date.now() });
+  if (handle==='redeploy') {
+    rewindToDispense(rx);
+    log(rx,'配方抽检',user.name,'不合格，重新调配'); mark('formulaQc');
+    return showResult({ title:'已退回重新调配', sub:'处方回到待配药。结果将同步至 Web 配方抽检。', seal:'检', rxId:rx.id });
+  }
+  pullToReview(rx);
+  log(rx,'补药',user.name,'抽检不合格，补药后需重新复核'); mark('formulaQc');
+  showResult({ title:'已登记补药', sub:'处方回到已配药，需要重新复核。', seal:'补', rxId:rx.id });
+}
+function savePatrol(){
+  const m = db.machines.find(x => x.id===ui.screen.machineId);
+  if (!m) { ui.inlineError='请先扫描煎药机'; render(); return; }
+  const rec = { time:Date.now(), operator:user.name, normal:ui.draft.normal||'yes', clean:ui.draft.clean||'yes', sterile:ui.draft.sterile||'yes' };
+  m.inspections = m.inspections || [];
+  m.inspections.unshift(rec);
+  mark('patrol');
+  const bad = rec.normal==='no' || rec.clean==='no' || rec.sterile==='no';
+  showResult({ title: bad?'巡检已保存，含异常项':'巡检已保存', sub:'已同步至 Web「基础模块 / 煎药机管理」。可继续巡检下一台。', seal:'巡', lines:[m.name+' · 运行'+(rec.normal==='yes'?'正常':'异常')+' / 卫生'+(rec.clean==='yes'?'合格':'不合格')+' / '+(rec.sterile==='yes'?'已消毒':'未消毒')], actions:[{ act:'openPatrol', label:'继续巡检', primary:true }, { act:'home', label:'返回主页' }] });
+}
+document.body.addEventListener('click', onClick);
+document.body.addEventListener('keydown', e => {
+  if (e.key==='Enter' && e.target.dataset.enter==='scan') {
+    e.preventDefault();
+    const fake = e.target.parentElement && e.target.parentElement.querySelector('[data-act="manualScan"]');
+    if (fake) fake.click();
+  }
+});
+if (!restore()) db = buildDb();
+ui.screen = { name: user ? 'home' : 'login' };
+render();
+setInterval(() => {
+  const before = snapshot();
+  prepare();
+  if (snapshot()!==before) render();
+  else updateLive();
+}, 1000);
+</script>
+</body>
+</html>
