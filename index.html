@@ -381,7 +381,7 @@ const employees = [
   { no:'YG0001', name:'沈知衡', role:'主管', perms:['all'] },
   { no:'YG1008', name:'林晚宁', role:'调剂员', perms:['dispense','query'] },
   { no:'YG1016', name:'苏清和', role:'复核员', perms:['review','query'] },
-  { no:'YG1022', name:'王承泽', role:'浸泡员', perms:['bind','soak','query'] },
+  { no:'YG1022', name:'王承泽', role:'浸泡员', perms:['soak','query'] },
   { no:'YG1030', name:'赵怀瑾', role:'先煎员', perms:['preDecoct','query'] },
   { no:'YG1038', name:'陈砚秋', role:'煎煮员', perms:['decoct','query'] },
   { no:'YG1044', name:'周以迟', role:'后下员', perms:['afterAdd','query'] },
@@ -400,8 +400,8 @@ const SCALES = [
 const PRE_CATALOG = ['制附子','生半夏','生川乌','生草乌','龟甲','鳖甲','水牛角','石决明','牡蛎','龙骨','磁石','代赭石'];
 const AFTER_CATALOG = ['薄荷','砂仁','钩藤','大黄','番泻叶','徐长卿','鱼腥草','西红花'];
 const FLOW = {
-  '代煎': ['dispense','review','bind','soak','pre','decoct','after','second','end','conc','pack','ship'],
-  '膏方代煎': ['dispense','review','bind','soak','pre','decoct','after','second','end','settle','paste','pack','ship'],
+  '代煎': ['dispense','review','soak','pre','decoct','after','second','end','conc','pack','ship'],
+  '膏方代煎': ['dispense','review','soak','pre','decoct','after','second','end','settle','paste','pack','ship'],
   '代配': ['dispense','review','pack','ship'],
   '自煎': ['dispense','review','pack','ship'],
   '膏方自煎': ['dispense','review','pack','ship'],
@@ -420,7 +420,7 @@ const META = {
   patrol:'3.17 机器巡检', query:'3.18 处方查询', bind:'流程 · 绑桶', result:'操作结果'
 };
 const VISITS = [
-  ['login','登录'],['settings','地址设置'],['dispense','配药'],['review','复核'],['bind','绑桶'],
+  ['login','登录'],['settings','地址设置'],['dispense','配药'],['review','复核'],
   ['soak','开始浸泡'],['soakQuery','浸泡查询'],['pre','先煎'],['decoct','开始煎煮'],['after','后下'],
   ['second','二煎'],['end','结束煎煮'],['concStart','开始浓缩'],['concEnd','结束浓缩'],['settle','结束沉淀'],
   ['paste','收膏'],['pack','打包'],['ship','发药'],['decoctQc','煎药抽检'],['formulaQc','配方抽检'],
@@ -509,7 +509,7 @@ function plan(rx){
   if (s==='已复核') {
     if (t==='膏方代配') return { kind:'info', text:'膏方代配已在复核后结束，可在处方查询中查看记录。' };
     if (shortPack) return go('pack','pack','打包');
-    if (decoctFlow) return go('bind','bind','绑桶');
+    if (decoctFlow) return go('soak','soak','开始浸泡');
   }
   if (s==='已绑桶') return go('soak','soak','开始浸泡');
   if (s==='浸泡中') return { kind:'wait', perm:'soak', waitKey:'soak', label:'浸泡' };
@@ -679,7 +679,7 @@ function buildDb(){
     makeRx({ id:'CF20261215024', patient:'韩清和', age:61, diagnosis:'痰湿中阻', type:'代煎', status:'已结束浓缩', doctor:'梁知夏', decoctMinutes:30, theoryVolume:360, volumeBefore:360, volumeAfter:180, phone:'139****6620', address:'杭州市拱墅区湖墅南路 18 号', herbs:[{name:'陈皮',amount:'9g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215025', patient:'方小舟', age:38, diagnosis:'风寒束表', type:'代煎', status:'已打包', doctor:'韩疏影', decoctMinutes:30, theoryVolume:400, deliver:'配送', phone:'158****9033', address:'杭州市滨江区网商路 66 号', printJob:{id:'DY20261215025',time:now-20*60000,copies:7}, herbs:[{name:'荆芥',amount:'9g'},{name:'防风',amount:'9g'},{name:'羌活',amount:'9g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215026', patient:'江晚宁', gender:'女', age:49, diagnosis:'阴虚火旺', type:'代煎', status:'已复核', doctor:'裴景行', decoctMinutes:40, theoryVolume:400, phone:'133****7712', address:'杭州市上城区南山路 8 号', herbs:[{name:'知母',amount:'10g'},{name:'黄柏',amount:'9g'},{name:'熟地黄',amount:'15g'},{name:'山药',amount:'12g'}] }),
-    makeRx({ id:'CF20261215027', patient:'周以宁', gender:'女', age:36, diagnosis:'脾虚湿困', type:'代煎', status:'已绑桶', bucketId:'BK-03', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'150****2284', address:'杭州市西湖区文三路 90 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215027', patient:'周以宁', gender:'女', age:36, diagnosis:'脾虚湿困', type:'代煎', status:'已复核', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'150****2284', address:'杭州市西湖区文三路 90 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215028', patient:'顾小满', gender:'女', age:57, diagnosis:'肾阳不足', type:'代煎', status:'已浸泡', bucketId:'BK-04', doctor:'顾养正', decoctMinutes:40, theoryVolume:420, phone:'136****5509', address:'杭州市拱墅区莫干山路 120 号', herbs:[{name:'制附子',amount:'9g',tag:'先煎'},{name:'肉桂',amount:'3g'},{name:'熟地黄',amount:'15g'},{name:'山茱萸',amount:'12g'}], timers:{ soak:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
     makeRx({ id:'CF20261215029', patient:'陈伯言', age:64, diagnosis:'气血亏虚', type:'代煎', status:'已先煎', didPre:true, bucketId:'BK-05', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'137****8840', address:'杭州市西湖区保俶路 22 号', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'制附子',amount:'6g',tag:'先煎'}] }),
     makeRx({ id:'CF20261215030', patient:'林知夏', gender:'女', age:33, diagnosis:'外感风热', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'131****2298', address:'杭州市滨江区江虹路 15 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'薄荷',amount:'6g'}], timers:{ decoct:{ start:now-8*60000, minutes:25, done:false } } }),
@@ -693,7 +693,6 @@ function buildDb(){
   ];
   const buckets = ['01','02','03','04','05','06','07','08'].map(n => ({ id:'BK-'+n, rfid:'RFID-BK'+n, rxId:null }));
   buckets.find(b=>b.id==='BK-02').rxId = 'CF20261215009';
-  buckets.find(b=>b.id==='BK-03').rxId = 'CF20261215027';
   buckets.find(b=>b.id==='BK-04').rxId = 'CF20261215028';
   buckets.find(b=>b.id==='BK-05').rxId = 'CF20261215029';
   buckets.find(b=>b.id==='BK-08').rxId = 'CF20261215008';
@@ -791,7 +790,6 @@ const QUEUE_TABS = {
     {id:'ship',label:'发药',btn:'发药扫描',act:'openStepScan',perm:'ship'}
   ],
   openSoakQuery:[
-    {id:'bind',label:'绑桶',btn:'绑桶扫描',act:'openStepScan',perm:'bind'},
     {id:'soak',label:'浸泡',btn:'开始浸泡',act:'openStepScan',perm:'soak'}
   ],
   openSpecial:[
@@ -880,7 +878,7 @@ function viewHome(){
   return shell({
     title:'主页', back:false,
     right:'<button type="button" class="textbtn" data-act="logout">退出</button>',
-    body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、绑桶、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
+    body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
   });
 }
 function viewQueue(){
@@ -1153,16 +1151,17 @@ function renderDesk(){
   const rx = ui.focusId ? findRx(ui.focusId) : null;
   const pipe = rx ? '<div class="meta-now"><span>当前处方</span><b>'+esc(rx.patient)+' · '+esc(rx.type)+'</b><span>'+esc(rx.id)+' · '+esc(rx.status)+'</span><ol class="pipe">'+stepStates(rx).map(s => '<li class="'+s.state+'">'+esc(s.label)+'</li>').join('')+'</ol></div>' : '<div class="meta-now"><b>尚未选中处方</b><span>从手机里扫描或点开待办后，这里会标出工序走到哪一步。</span></div>';
   const flows = [
-    ['代煎','配药 → 复核 → 绑桶 → 浸泡 → 先煎（有则做）→ 煎煮 → 后下（有则做）→ 二煎（有时间则做）→ 结束 → 浓缩（可选）→ 打包打印 → 发药'],
+    ['代煎','配药 → 复核 → 浸泡 → 先煎（有则做）→ 煎煮 → 后下（有则做）→ 二煎（有时间则做）→ 结束 → 浓缩（可选）→ 打包打印 → 发药'],
     ['代配 / 自煎 / 膏方自煎','配药 → 复核 → 打包打印 → 发药。自煎与膏方自煎在复核后即可打包。'],
     ['膏方代煎','同代煎至结束煎煮，然后自动沉淀 → 结束沉淀 → 收膏 → 打包 → 发药。'],
     ['膏方代配','配药 → 复核，即结束。']
   ].map(([t,d]) => '<div class="flow-block"><h2>'+t+'</h2><p>'+d+'</p></div>').join('');
+  const passed = VISITS.filter(([id]) => visited.has(id)).length;
   const cover = '<div class="cover">'+VISITS.map(([id,label]) => '<i class="'+(visited.has(id)?'on':'')+'">'+label+'</i>').join('')+'</div>';
   const reset = ui.resetArm
     ? '<div class="desk-actions"><button type="button" data-act="resetDo">确认恢复</button><button type="button" data-act="resetCancel">取消</button></div>'
     : '<div class="desk-actions"><button type="button" data-act="resetAsk">恢复初始数据</button></div>';
-  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。主页扫描按处方状态进入下一页；抽检不合格会回到重煎、浓缩、重新调配或补药。</p><div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+visited.size+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset+'<p class="fine">绑桶在手册中是浸泡前的工序，手持正文未单列页面，原型放在主页扫描里完成。</p>';
+  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。主页扫描按处方状态进入下一页；抽检不合格会回到重煎、浓缩、重新调配或补药。</p><div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
 }
 function updateLive(){
   document.querySelectorAll('[data-live]').forEach(el => {
@@ -1200,7 +1199,7 @@ function render(){
 }
 function persist(){
   try {
-    localStorage.setItem(KEY, JSON.stringify({ v:2, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
+    localStorage.setItem(KEY, JSON.stringify({ v:3, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
   } catch (e) { /* ignore quota */ }
 }
 function restore(){
@@ -1208,7 +1207,7 @@ function restore(){
     const raw = localStorage.getItem(KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.v!==2 || !data.db || !data.db.rxs) return false;
+    if (!data || data.v!==3 || !data.db || !data.db.rxs) return false;
     db = data.db;
     user = data.userNo ? (employees.find(e => e.no===data.userNo)||null) : null;
     visited = new Set(data.visited||[]);
@@ -1575,10 +1574,14 @@ function onClick(e){
   }
   if (act==='confirmSoak') {
     const rx = currentRx();
+    if (!rx.bucketId || !db.buckets.some(b => b.id===rx.bucketId && b.rxId===rx.id)) {
+      const free = db.buckets.find(b => !b.rxId);
+      if (free) { free.rxId = rx.id; rx.bucketId = free.id; }
+    }
     rx.status='浸泡中';
     rx.timers.soak = { start:Date.now(), minutes:rx.soakMinutes||30, done:false };
     const names = rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、');
-    log(rx,'开始浸泡',user.name,'预计 '+(rx.soakMinutes||30)+' 分钟'+(names?'，含先煎 '+names:''));
+    log(rx,'开始浸泡',user.name,'预计 '+(rx.soakMinutes||30)+' 分钟'+(rx.bucketId?'，'+rx.bucketId:'')+(names?'，含先煎 '+names:''));
     mark('soak');
     return showResult({ title:'浸泡已开始', sub: needPre(rx)?'已提示先煎药品。浸泡完成后建议先煎，再煎煮。':'浸泡完成后扫描处方，开始煎煮。', seal:'浸', rxId:rx.id });
   }
