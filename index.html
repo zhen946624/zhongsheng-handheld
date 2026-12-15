@@ -784,10 +784,31 @@ function todoTab(p){
   return map[p.screen] || 'dispense';
 }
 const QUEUE_TABS = {
-  openDispense:[{id:'dispense',label:'配药'},{id:'review',label:'复核'},{id:'pack',label:'打包'},{id:'ship',label:'发药'}],
-  openSoakQuery:[{id:'bind',label:'绑桶'},{id:'soak',label:'浸泡'}],
-  openSpecial:[{id:'pre',label:'先煎'},{id:'decoct',label:'煎煮'},{id:'after',label:'后下'},{id:'second',label:'二煎'},{id:'end',label:'结束'},{id:'conc',label:'浓缩'},{id:'settle',label:'沉淀'},{id:'paste',label:'收膏'}]
+  openDispense:[
+    {id:'dispense',label:'配药',btn:'配药扫描',act:'openDispense',perm:'dispense'},
+    {id:'review',label:'复核',btn:'复核扫描',act:'openStepScan',perm:'review'},
+    {id:'pack',label:'打包',btn:'打包扫描',act:'openStepScan',perm:'pack'},
+    {id:'ship',label:'发药',btn:'发药扫描',act:'openStepScan',perm:'ship'}
+  ],
+  openSoakQuery:[
+    {id:'bind',label:'绑桶',btn:'绑桶扫描',act:'openStepScan',perm:'bind'},
+    {id:'soak',label:'浸泡',btn:'开始浸泡',act:'openStepScan',perm:'soak'}
+  ],
+  openSpecial:[
+    {id:'pre',label:'先煎',btn:'先煎扫描',act:'openStepScan',perm:'preDecoct'},
+    {id:'decoct',label:'煎煮',btn:'煎煮扫描',act:'openStepScan',perm:'decoct'},
+    {id:'after',label:'后下',btn:'后下扫描',act:'openStepScan',perm:'afterAdd'},
+    {id:'second',label:'二煎',btn:'二煎扫描',act:'openStepScan',perm:'decoct'},
+    {id:'end',label:'结束',btn:'结束煎煮',act:'openStepScan',perm:'endDecoct'},
+    {id:'conc',label:'浓缩',btn:'浓缩扫描',act:'openStepScan',perm:'concentrate'},
+    {id:'settle',label:'沉淀',btn:'结束沉淀',act:'openStepScan'},
+    {id:'paste',label:'收膏',btn:'收膏扫描',act:'openStepScan',perm:'paste'}
+  ]
 };
+function tabSpec(id){
+  const all = [].concat(QUEUE_TABS.openDispense, QUEUE_TABS.openSoakQuery, QUEUE_TABS.openSpecial);
+  return all.find(t => t.id===id) || null;
+}
 function todoItems(){
   if (!user) return [];
   const items = [];
@@ -879,7 +900,11 @@ function viewQueue(){
     return '<button type="button" data-act="queueTab" data-tab="'+t.id+'" class="'+(t.id===tab?'on':'')+'">'+esc(t.label)+'<em>'+n+'</em></button>';
   }).join('')+'</div>';
   const list = shown.length ? shown.map(todoRow).join('') : '<p class="lead">这个工序暂无待办。</p>';
-  return shell({ title:meta.title, back:true, body:bar+list, foot:'<button type="button" class="btn primary" data-act="'+meta.act+'">'+esc(meta.label)+'</button>' });
+  const cur = tabs.find(t => t.id===tab) || { btn:meta.label, act:meta.act };
+  const stepAttr = cur.act==='openStepScan' ? ' data-step="'+esc(cur.id)+'"' : '';
+  let foot = '<button type="button" class="btn primary" data-act="'+cur.act+'"'+stepAttr+'>'+esc(cur.btn)+'</button>';
+  if (cur.id==='soak') foot += '<button type="button" class="btn ghost" data-act="openSoakQuery">浸泡查询</button>';
+  return shell({ title:meta.title, back:true, body:bar+list, foot });
 }
 function viewDispense(){
   const step = ui.screen.step || 'emp';
@@ -1073,6 +1098,12 @@ function scanItems(ctx){
   }
   if (ctx==='machine' || ctx==='patrol') return db.machines.map(m => ({ code:m.id, title:m.name, sub:m.id+' · '+m.area, group:'煎药机' }));
   let list = db.rxs.slice();
+  if (typeof ctx==='string' && ctx.indexOf('step:')===0) {
+    const step = ctx.slice(5);
+    const ids = {};
+    todoItems().forEach(t => { if (t.tab===step) ids[t.id] = true; });
+    list = list.filter(r => ids[r.id]);
+  }
   if (ctx==='qc-formula') list = list.filter(r => r.status!=='待配药' && theoryWeight(r)>0);
   if (ctx==='qc-decoct') list = list.filter(r => LIQUID.includes(r.status) && r.theoryVolume);
   if (ctx==='dispense-rx') list.sort((a,b) => (a.status==='待配药'?0:1) - (b.status==='待配药'?0:1));
@@ -1086,14 +1117,16 @@ function renderModal(){
   }
   if (m.type==='scan') {
     const items = scanItems(m.context);
+    const stepId = typeof m.context==='string' && m.context.indexOf('step:')===0 ? m.context.slice(5) : '';
+    const stepMeta = stepId ? tabSpec(stepId) : null;
     let last = '';
     const rows = items.map(item => {
       const head = item.group!==last ? '<div class="group-label">'+esc(item.group)+'</div>' : '';
       last = item.group;
       return head+'<button type="button" class="scan-row" data-act="pick" data-ctx="'+esc(m.context)+'" data-code="'+esc(item.code)+'" data-hit="'+esc(item.title+' '+item.sub)+'"><b>'+esc(item.title)+'</b><small>'+esc(item.sub)+'</small></button>';
     }).join('') || '<p class="sheet-tip">没有可扫描的对象。</p>';
-    const tip = m.context==='login' ? '<p class="sheet-tip">走完全程可登录主管沈知衡。换岗位即可看到权限交接。</p>' : '';
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>扫描</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
+    const tip = m.context==='login' ? '<p class="sheet-tip">走完全程可登录主管沈知衡。换岗位即可看到权限交接。</p>' : (stepMeta ? '<p class="sheet-tip">只列出「'+esc(stepMeta.label)+'」这一工序的处方。</p>' : '');
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>'+esc(stepMeta?stepMeta.btn:'扫描')+'</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
   }
   if (m.type==='choice') {
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>煎煮已结束</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">代煎可以浓缩，也可以直接打包。本方未强制浓缩。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="chooseConc" data-id="'+esc(m.rxId)+'">开始浓缩</button><button type="button" class="btn ghost" data-act="choosePack" data-id="'+esc(m.rxId)+'">直接打包</button></div></div></div>';
@@ -1389,6 +1422,7 @@ function routeCode(ctx, code){
     if (!m) { ui.inlineError='未识别煎药机'; render(); return; }
     ui.draft.machineId = m.id; ui.inlineError=''; render(); return;
   }
+  if (typeof ctx==='string' && ctx.indexOf('step:')===0) return handleStep(code, ctx.slice(5));
   if (ctx==='special') return handleSpecial(code);
   if (ctx==='qc-decoct') return pickQc(code, 'decoct');
   if (ctx==='qc-formula') return pickQc(code, 'formula');
@@ -1403,6 +1437,21 @@ function routeCode(ctx, code){
     if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:'query', rxId:null}; render(); return; }
     ui.focusId = rx.id; mark('query'); ui.inlineError=''; ui.screen={name:'query', rxId:rx.id}; render();
   }
+}
+function handleStep(code, step){
+  const rx = findRx(code);
+  const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context:'step:'+step }; render(); };
+  if (!rx) return reopen('未找到该处方');
+  const p = plan(rx);
+  if (!p || p.kind==='info' || todoTab(p)!==step) return reopen('该处方不在当前工序');
+  ui.focusId = rx.id;
+  ui.modal = null;
+  ui.inlineError = '';
+  if (step==='pre') return openPre(rx);
+  if (step==='after') return openAfter(rx);
+  if (rx.status==='待配药') return openDispense(rx.id);
+  if (p.kind==='go' && p.perm && !allow(p.perm) && p.alt && (!p.altPerm || allow(p.altPerm))) return openPlanned(rx, p.altScreen);
+  return applyDecision(rx, p);
 }
 function handleSpecial(code){
   const rx = findRx(code);
@@ -1469,6 +1518,12 @@ function onClick(e){
   }
   if (act==='openQueue') { ui.screen={ name:'queue', card:btn.dataset.card, tab:null }; ui.inlineError=''; render(); return; }
   if (act==='queueTab') { ui.screen.tab = btn.dataset.tab; render(); return; }
+  if (act==='openStepScan') {
+    const spec = tabSpec(btn.dataset.step);
+    if (!spec) return;
+    if (spec.perm && !allow(spec.perm)) { ui.flash = { tone:'bad', text: noPerm(spec.perm) }; render(); return; }
+    ui.modal = { type:'scan', context:'step:'+spec.id }; ui.inlineError=''; render(); return;
+  }
   if (act==='openDispense') return openDispense(btn.dataset.id || null);
   if (act==='locked') return flashHome('bad', '当前工号不能使用「'+(btn.dataset.need||'该功能')+'」。');
   if (act==='todo') {
