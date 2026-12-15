@@ -121,6 +121,15 @@
   .eyebrow { letter-spacing: .18em; color: var(--muted); font-size: 12px; margin: 0; }
   .lead { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 8px 0 14px; }
   .login .btn { width: 100%; margin-top: 10px; }
+  .login-form { text-align: left; }
+  .login .err { text-align: left; }
+  .demo-acc { margin: 22px 0 8px; text-align: left; }
+  .demo-acc h2 { font-size: 13px; font-weight: 600; color: #8E8E93; margin: 0 8px 8px; }
+  .demo-acc button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; padding: 12px 14px; border-bottom: 1px solid rgba(60,60,67,.12); font-size: 15px; text-align: left; }
+  .demo-acc button:first-of-type { border-radius: 14px 14px 0 0; }
+  .demo-acc button:last-of-type { border-radius: 0 0 14px 14px; border-bottom: 0; }
+  .demo-acc b { font-weight: 600; }
+  .demo-acc small { color: #8E8E93; font-size: 13px; }
   .link-line { margin-top: 22px; color: var(--gold); font-size: 12px; letter-spacing: .04em; }
   .settings-fab {
     position: absolute; right: 16px; bottom: 16px; z-index: 5;
@@ -393,6 +402,7 @@ const employees = [
   { no:'YG1090', name:'李衡', role:'质检员', perms:['decoctQc','formulaQc','query'] },
   { no:'YG1099', name:'孙守正', role:'巡检员', perms:['patrol','query'] }
 ];
+employees.forEach(e => { e.password = '123456'; });
 const SCALES = [
   { id:'TCS-30A', name:'精密电子秤 A', place:'调剂台 1' },
   { id:'TCS-30B', name:'精密电子秤 B', place:'调剂台 2' }
@@ -755,7 +765,8 @@ function labelHtml(rx){
 }
 
 function viewLogin(){
-  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
+  const demos = '<div class="demo-acc"><h2>演示账号 · 密码 123456</h2>'+employees.map(e => '<button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.role)+' · '+esc(e.no)+'</small></button>').join('')+'</div>';
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">使用员工账号和密码登录。登录后按岗位权限办理工序。</p><div class="login-form"><label class="field"><span>账号</span><input data-field="account" data-enter="login" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label><label class="field"><span>密码</span><input data-field="password" data-enter="login" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="current-password" placeholder="请输入密码"></label>'+errHtml()+'<button type="button" class="btn primary" data-act="login">登录</button></div>'+demos+'<p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
 }
 function todoModule(p){
   if (p.kind==='choice' || p.waitKey==='soak' || p.waitKey==='decoct' || p.waitKey==='second') return '煎煮';
@@ -848,7 +859,7 @@ function todoRow(t){
 function viewHome(){
   const todos = todoItems();
   const groups = [
-    ['调剂', [{act:'openDispense', name:'配药扫描', desc:'员工号 + 处方', perm:'dispense', icon:'scan'}]],
+    ['调剂', [{act:'openDispense', name:'配药扫描', desc:'扫描待配处方', perm:'dispense', icon:'scan'}]],
     ['煎煮', [
       {act:'openSpecial', name:'先煎后下', desc:'浸泡后 / 煎煮中', perm:'special', icon:'flame'},
       {act:'openSoakQuery', name:'浸泡查询', desc:'桶与浸泡进度', perm:'soakQuery', icon:'drop'}
@@ -902,10 +913,7 @@ function viewQueue(){
   return shell({ title:meta.title, back:true, body:bar+list, foot });
 }
 function viewDispense(){
-  const step = ui.screen.step || 'emp';
-  const body = step==='emp'
-    ? '<p class="lead">先扫描配药员工号。员工需具备配药权限。</p>'+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-emp">扫描员工号</button>'
-    : '<p class="lead">配药人 '+esc(ui.draft.empName)+'。再扫描处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
+  const body = '<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
   return shell({ title:'配药扫描', back:true, body });
 }
 function viewDup(){
@@ -1086,7 +1094,6 @@ const views = {
 };
 
 function scanItems(ctx){
-  if (ctx==='login' || ctx==='dispense-emp') return employees.map(e => ({ code:e.no, title:e.name, sub:e.role+' · '+e.no, group:'员工号' }));
   if (ctx==='bucket') {
     const free = db.buckets.filter(b => !b.rxId);
     return free.map(b => ({ code:b.rfid, title:b.id, sub:b.rfid, group:'空桶' }));
@@ -1250,10 +1257,11 @@ function afterVariant(rx){
   return 'none';
 }
 function openDispense(pendingId){
-  if (user && !allow('dispense')) return flashHome('bad', noPerm('dispense'));
-  ui.draft = { empNo:'', empName:'', pendingRx: pendingId||'' };
+  if (!user) { ui.screen={name:'login'}; ui.inlineError='请先登录'; render(); return; }
+  if (!allow('dispense')) return flashHome('bad', noPerm('dispense'));
+  ui.draft = { empNo:user.no, empName:user.name, pendingRx: pendingId||'' };
   ui.inlineError = '';
-  ui.screen = { name:'dispense', step:'emp', rxId: pendingId||null };
+  ui.screen = { name:'dispense', step:'rx', rxId: pendingId||null };
   render();
 }
 function openReview(rx){
@@ -1346,7 +1354,7 @@ function tryDispense(code){
   rx.status = '已配药';
   log(rx, '配药', ui.draft.empName, '配药完成');
   mark('dispense');
-  showResult({ title:'配药成功', sub:'下一工序 · 复核 · 复核岗', seal:'配', rxId:rx.id, actions:[{act:'home', label:user?'返回主页':'返回登录', primary:true},{act:'openDispense', label:'继续配药'}] });
+  showResult({ title:'配药成功', sub:'下一工序 · 复核 · 复核岗', seal:'配', rxId:rx.id, actions:[{act:'home', label:'返回主页', primary:true},{act:'openDispense', label:'继续配药'}] });
 }
 function pickedDrugs(){ return [...document.querySelectorAll('[data-drug]:checked')].map(el => el.dataset.drug); }
 function addDrugs(rx, names, tag){
@@ -1388,22 +1396,20 @@ function saveSettings(){
   ui.modal = null;
   flashHome('ok', '地址设置已保存');
 }
+function submitLogin(){
+  const account = (ui.draft.account||'').trim();
+  const password = ui.draft.password||'';
+  if (!account || !password) { ui.inlineError='请输入账号和密码'; render(); return; }
+  const emp = employees.find(e => e.no.toLowerCase()===account.toLowerCase());
+  if (!emp) { ui.inlineError='账号不存在'; render(); return; }
+  if (password!==emp.password) { ui.inlineError='密码不正确'; render(); return; }
+  user = emp; mark('login');
+  ui.draft = {}; ui.inlineError = ''; ui.modal = null;
+  ui.flash = { tone:'ok', text: emp.name+'已登录 · '+emp.role };
+  ui.screen = { name:'home' };
+  render();
+}
 function routeCode(ctx, code){
-  if (ctx==='login') {
-    const emp = findEmp(code);
-    if (!emp) { ui.inlineError='未识别员工号'; ui.modal={type:'scan', context:'login'}; render(); return; }
-    user = emp; mark('login');
-    ui.flash = { tone:'ok', text: emp.name+'已登录 · '+emp.role };
-    ui.screen = { name:'home' }; ui.inlineError=''; render(); return;
-  }
-  if (ctx==='dispense-emp') {
-    const emp = findEmp(code);
-    ui.screen = { name:'dispense', step:'emp', rxId: ui.draft.pendingRx||null };
-    if (!emp) { ui.inlineError='未识别员工号'; render(); return; }
-    if (!(emp.perms.includes('all') || emp.perms.includes('dispense'))) { ui.inlineError = emp.name+'没有配药权限'; render(); return; }
-    ui.draft.empNo = emp.no; ui.draft.empName = emp.name; ui.inlineError='';
-    ui.screen = { name:'dispense', step:'rx', rxId: ui.draft.pendingRx||null }; render(); return;
-  }
   if (ctx==='dispense-rx') return tryDispense(code);
   if (ctx==='home') return handleHome(code);
   if (ctx==='bucket') {
@@ -1497,7 +1503,9 @@ function onClick(e){
   const code = btn.dataset.code;
   if (act==='dismiss') { ui.flash=null; render(); return; }
   if (act==='back' || act==='home') return goHome();
-  if (act==='logout') { user=null; ui.flash=null; ui.modal=null; ui.screen={name:'login'}; render(); return; }
+  if (act==='logout') { user=null; ui.flash=null; ui.modal=null; ui.draft={}; ui.inlineError=''; ui.screen={name:'login'}; render(); return; }
+  if (act==='fillAccount') { ui.draft.account = btn.dataset.no; ui.inlineError=''; render(); return; }
+  if (act==='login') return submitLogin();
   if (act==='openSettings') {
     ui.draft.host=db.settings.host; ui.draft.port=db.settings.port; ui.draft.org=db.settings.org; ui.inlineError='';
     ui.modal={type:'settings'}; render(); return;
@@ -1815,6 +1823,11 @@ document.body.addEventListener('keydown', e => {
   if (e.key==='Enter' && e.target.dataset.enter==='scan') {
     e.preventDefault();
     const fake = e.target.parentElement && e.target.parentElement.querySelector('[data-act="manualScan"]');
+    if (fake) fake.click();
+  }
+  if (e.key==='Enter' && e.target.dataset.enter==='login') {
+    e.preventDefault();
+    const fake = document.querySelector('[data-act="login"]');
     if (fake) fake.click();
   }
 });
