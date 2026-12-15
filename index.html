@@ -159,7 +159,9 @@
   .altbtn { border: 1px solid rgba(142,47,43,.35); padding: 0 8px; background: transparent; }
   .fn-group { margin-top: 8px; }
   .fn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .fn { text-align: left; padding: 12px; background: var(--card); border: 1px solid var(--line); min-height: 92px; }
+  .fn { position: relative; text-align: left; padding: 12px 40px 12px 12px; background: var(--card); border: 1px solid var(--line); min-height: 92px; }
+  .fn-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; }
+  .fn-count.is-zero { background: #E5E5EA; color: #8E8E93; }
   .fn strong { display: block; margin-top: 8px; font-size: 14px; }
   .fn em { font-style: normal; color: var(--muted); font-size: 11px; }
   .fn.is-lock { color: #9A8E82; }
@@ -330,14 +332,14 @@
   .okbox { background: #E8F8EE; }
   .flash {
     position: absolute; z-index: 12; top: 62px; left: 16px; right: 16px; margin: 0;
-    align-items: center; min-height: 44px; padding: 10px 8px 10px 14px;
-    border-radius: 22px; background: rgba(60,60,67,.62); color: #fff;
+    align-items: center; min-height: 34px; padding: 4px 4px 4px 14px;
+    border-radius: 18px; background: rgba(60,60,67,.62); color: #fff;
   }
   .flash.ok, .flash.bad, .flash.wait { background: rgba(60,60,67,.62); color: #fff; }
   .flash p { line-height: 1.35; }
   .flash button[data-act="dismiss"] {
-    border: 0; background: transparent; color: #fff; width: 32px; height: 32px;
-    padding: 0; border-radius: 0; font-size: 18px; line-height: 1;
+    border: 0; background: transparent; color: #fff; width: 28px; height: 28px;
+    padding: 0; border-radius: 0; font-size: 16px; line-height: 1;
   }
   .overlay { background: rgba(0,0,0,.4); }
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
@@ -403,7 +405,7 @@ const STEP_LABEL = {
   second:'二煎', end:'结束', conc:'浓缩', settle:'沉淀', paste:'收膏', pack:'打包', ship:'发药'
 };
 const META = {
-  login:'二、登录', home:'主页', dispense:'3.1 配药', dup:'3.1 配药', review:'3.2 复核',
+  login:'二、登录', home:'主页', queue:'待办', dispense:'3.1 配药', dup:'3.1 配药', review:'3.2 复核',
   soak:'3.3 开始浸泡', soakQuery:'浸泡查询', pre:'3.4 先煎', special:'3.4 / 3.6 先煎后下',
   decoct:'3.5 开始煎煮', after:'3.6 后下', second:'3.7 二煎', end:'3.8 结束煎煮',
   concStart:'3.9 开始浓缩', concEnd:'3.10 结束浓缩', settle:'3.11 沉淀', paste:'3.12 收膏',
@@ -738,6 +740,11 @@ function todoModule(p){
   if (p.perm==='dispense' || p.perm==='review' || p.perm==='pack' || p.perm==='ship') return '调剂';
   return '煎煮';
 }
+function todoCard(p){
+  if (todoModule(p)==='调剂') return 'openDispense';
+  if (p.screen==='bind' || p.screen==='soak' || p.waitKey==='soak' || p.perm==='bind' || p.perm==='soak') return 'openSoakQuery';
+  return 'openSpecial';
+}
 function todoItems(){
   if (!user) return [];
   const items = [];
@@ -745,23 +752,24 @@ function todoItems(){
     const p = plan(rx);
     if (p.kind==='info') return;
     const group = todoModule(p);
+    const card = todoCard(p);
     if (p.kind==='wait') {
       const mainOk = !p.perm || allow(p.perm);
       const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, group, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
+      items.push({ id:rx.id, group, card, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
       return;
     }
     if (p.kind==='choice') {
       if (!allow('concentrate') && !allow('pack')) return;
-      items.push({ id:rx.id, group, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
+      items.push({ id:rx.id, group, card, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
       return;
     }
     if (p.kind==='go') {
       const mainOk = !p.perm || allow(p.perm);
       const altOk = p.alt && (!p.altPerm || allow(p.altPerm));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, group, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
+      items.push({ id:rx.id, group, card, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
     }
   });
   return items;
@@ -792,13 +800,16 @@ function viewHome(){
     ]],
     ['查询', [{act:'openQuery', name:'处方查询', desc:'全程工序记录', perm:'query', icon:'search'}]]
   ];
+  const queued = { openDispense:1, openSpecial:1, openSoakQuery:1 };
   const grid = groups.map(([g, items]) => {
-    const mine = todos.filter(t => t.group===g);
     const cards = '<div class="fn-grid">'+items.map(item => {
       const ok = item.perm==='special' ? allowSpecial() : allow(item.perm);
-      return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+(ok?item.act:'locked')+'" data-need="'+esc(item.name)+'"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em></button>';
+      const n = todos.filter(t => t.card===item.act).length;
+      const badge = queued[item.act] ? '<b class="fn-count'+(n?'':' is-zero')+'">'+n+'</b>' : '';
+      const act = ok ? (queued[item.act] ? 'openQueue' : item.act) : 'locked';
+      return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+act+'" data-card="'+esc(item.act)+'" data-need="'+esc(item.name)+'"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em>'+badge+'</button>';
     }).join('')+'</div>';
-    return '<div class="fn-group"><h2 class="sec">'+g+' <span class="count'+(mine.length?'':' is-zero')+'">'+mine.length+'</span></h2>'+cards+(mine.length?mine.map(todoRow).join(''):'')+'</div>';
+    return '<div class="fn-group"><h2 class="sec">'+g+'</h2>'+cards+'</div>';
   }).join('');
   const perms = user.perms.includes('all') ? '全部工序' : user.perms.filter(p=>p!=='query').map(p=>PERM_NAME[p]||p).join('、');
   return shell({
@@ -806,6 +817,17 @@ function viewHome(){
     right:'<button type="button" class="textbtn" data-act="logout">退出</button>',
     body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、绑桶、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
   });
+}
+function viewQueue(){
+  const card = ui.screen.card;
+  const meta = {
+    openDispense:{ title:'配药扫描', act:'openDispense', label:'配药扫描' },
+    openSpecial:{ title:'先煎后下', act:'openSpecial', label:'先煎后下' },
+    openSoakQuery:{ title:'浸泡查询', act:'openSoakQuery', label:'浸泡查询' }
+  }[card] || { title:'待办', act:'home', label:'返回主页' };
+  const mine = todoItems().filter(t => t.card===card);
+  const list = mine.length ? mine.map(todoRow).join('') : '<p class="lead">本岗位暂无待办。</p>';
+  return shell({ title:meta.title, back:true, body:list, foot:'<button type="button" class="btn primary" data-act="'+meta.act+'">'+esc(meta.label)+'</button>' });
 }
 function viewDispense(){
   const step = ui.screen.step || 'emp';
@@ -984,7 +1006,7 @@ function viewResult(){
 }
 
 const views = {
-  login:viewLogin, home:viewHome, dispense:viewDispense, dup:viewDup, review:viewReview, bind:viewBind,
+  login:viewLogin, home:viewHome, queue:viewQueue, dispense:viewDispense, dup:viewDup, review:viewReview, bind:viewBind,
   soak:viewSoak, soakQuery:viewSoakQuery, special:viewSpecial, pre:()=>viewHerbAction('pre'), after:()=>viewHerbAction('after'),
   decoct:viewDecoct, second:viewSecond, end:viewEnd, concStart:()=>viewConc('start'), concEnd:()=>viewConc('end'),
   settle:viewSettle, paste:viewPaste, pack:viewPack, ship:viewShip, decoctQc:viewDecoctQc, formulaQc:viewFormulaQc,
@@ -1393,6 +1415,7 @@ function onClick(e){
     if (!typed) { ui.inlineError='请输入条码'; render(); return; }
     ui.modal=null; return routeCode(ctx, typed);
   }
+  if (act==='openQueue') { ui.screen={ name:'queue', card:btn.dataset.card }; ui.inlineError=''; render(); return; }
   if (act==='openDispense') return openDispense(btn.dataset.id || null);
   if (act==='locked') return flashHome('bad', '当前工号不能使用「'+(btn.dataset.need||'该功能')+'」。');
   if (act==='todo') {
