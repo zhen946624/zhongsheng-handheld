@@ -147,8 +147,10 @@
   }
   .scan-hero b { display: block; font-family: var(--serif); font-size: 22px; font-weight: 700; margin: 6px 0; }
   .scan-hero em, .scan-hero small { font-style: normal; color: var(--muted); font-size: 12px; line-height: 1.6; }
-  .sec { font-family: var(--serif); font-size: 15px; margin: 20px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec { font-family: var(--serif); font-size: 15px; margin: 20px 0 8px; display: flex; justify-content: space-between; align-items: center; }
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
+  .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
+  .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
   .todo { display: flex; gap: 8px; align-items: stretch; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .todo-main { flex: 1; text-align: left; padding: 0; }
   .todo-main b { display: block; font-size: 15px; }
@@ -730,46 +732,53 @@ function labelHtml(rx){
 function viewLogin(){
   return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
 }
+function todoModule(p){
+  if (p.kind==='choice' || p.waitKey==='soak' || p.waitKey==='decoct' || p.waitKey==='second') return '煎煮';
+  if (p.screen==='dispense' || p.screen==='review' || p.screen==='pack' || p.screen==='ship') return '调剂';
+  if (p.perm==='dispense' || p.perm==='review' || p.perm==='pack' || p.perm==='ship') return '调剂';
+  return '煎煮';
+}
 function todoItems(){
   if (!user) return [];
   const items = [];
   db.rxs.forEach(rx => {
     const p = plan(rx);
     if (p.kind==='info') return;
+    const group = todoModule(p);
     if (p.kind==='wait') {
       const mainOk = !p.perm || allow(p.perm);
       const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
+      items.push({ id:rx.id, group, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
       return;
     }
     if (p.kind==='choice') {
       if (!allow('concentrate') && !allow('pack')) return;
-      items.push({ id:rx.id, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
+      items.push({ id:rx.id, group, kind:'choice', title:rx.patient, sub:rx.type+' · 煎煮已结束', cta:'浓缩或打包' });
       return;
     }
     if (p.kind==='go') {
       const mainOk = !p.perm || allow(p.perm);
       const altOk = p.alt && (!p.altPerm || allow(p.altPerm));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
+      items.push({ id:rx.id, group, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
     }
   });
   return items;
 }
+function todoRow(t){
+  if (t.kind==='wait') {
+    const timerBtn = t.timer ? '<button type="button" class="altbtn" data-act="finishTimer" data-id="'+esc(t.id)+'" data-timer="'+esc(t.timer)+'">时间已到</button>' : '';
+    const altBtn = t.alt ? '<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>' : '';
+    const main = t.timer
+      ? '<div class="todo-main"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div>'
+      : '<button type="button" class="todo-main" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.alt)+'</em></button>';
+    return '<div class="todo">'+main+timerBtn+altBtn+'</div>';
+  }
+  return '<div class="todo"><button type="button" class="todo-main" data-act="todo" data-id="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.cta)+'</em></button>'+(t.alt?'<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>':'')+'</div>';
+}
 function viewHome(){
   const todos = todoItems();
-  const todoHtml = todos.length ? todos.map(t => {
-    if (t.kind==='wait') {
-      const timerBtn = t.timer ? '<button type="button" class="altbtn" data-act="finishTimer" data-id="'+esc(t.id)+'" data-timer="'+esc(t.timer)+'">时间已到</button>' : '';
-      const altBtn = t.alt ? '<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>' : '';
-      const main = t.timer
-        ? '<div class="todo-main"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div>'
-        : '<button type="button" class="todo-main" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.alt)+'</em></button>';
-      return '<div class="todo">'+main+timerBtn+altBtn+'</div>';
-    }
-    return '<div class="todo"><button type="button" class="todo-main" data-act="todo" data-id="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.cta)+'</em></button>'+(t.alt?'<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>':'')+'</div>';
-  }).join('') : '<p class="lead">本岗位暂无待办。已结束的处方可在处方查询中查看。</p>';
   const groups = [
     ['调剂', [{act:'openDispense', name:'配药扫描', desc:'员工号 + 处方', perm:'dispense', icon:'scan'}]],
     ['煎煮', [
@@ -783,15 +792,19 @@ function viewHome(){
     ]],
     ['查询', [{act:'openQuery', name:'处方查询', desc:'全程工序记录', perm:'query', icon:'search'}]]
   ];
-  const grid = groups.map(([g, items]) => '<div class="fn-group"><h2 class="sec">'+g+'</h2><div class="fn-grid">'+items.map(item => {
-    const ok = item.perm==='special' ? allowSpecial() : allow(item.perm);
-    return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+(ok?item.act:'locked')+'" data-need="'+esc(item.name)+'"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em></button>';
-  }).join('')+'</div></div>').join('');
+  const grid = groups.map(([g, items]) => {
+    const mine = todos.filter(t => t.group===g);
+    const cards = '<div class="fn-grid">'+items.map(item => {
+      const ok = item.perm==='special' ? allowSpecial() : allow(item.perm);
+      return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+(ok?item.act:'locked')+'" data-need="'+esc(item.name)+'"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em></button>';
+    }).join('')+'</div>';
+    return '<div class="fn-group"><h2 class="sec">'+g+' <span class="count'+(mine.length?'':' is-zero')+'">'+mine.length+'</span></h2>'+cards+(mine.length?mine.map(todoRow).join(''):'')+'</div>';
+  }).join('');
   const perms = user.perms.includes('all') ? '全部工序' : user.perms.filter(p=>p!=='query').map(p=>PERM_NAME[p]||p).join('、');
   return shell({
     title:'主页', back:false,
     right:'<button type="button" class="textbtn" data-act="logout">退出</button>',
-    body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、绑桶、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button><h2 class="sec">待办 <span>'+todos.length+'</span></h2>'+todoHtml+grid
+    body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、绑桶、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
   });
 }
 function viewDispense(){
