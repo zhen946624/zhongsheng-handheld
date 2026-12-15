@@ -327,6 +327,7 @@
   .warnbox { background: #FFF6E5; }
   .okbox { background: #E8F8EE; }
   .flash {
+    position: absolute; z-index: 12; top: 62px; left: 16px; right: 16px; margin: 0;
     align-items: center; min-height: 44px; padding: 10px 8px 10px 14px;
     border-radius: 22px; background: rgba(60,60,67,.62); color: #fff;
   }
@@ -713,7 +714,7 @@ function flashHtml(){
   return '<div class="flash '+(f.tone||'ok')+'" role="status"><p>'+esc(f.text)+'</p>'+extra+'<button type="button" data-act="dismiss" aria-label="关闭">×</button></div>';
 }
 function shell(o){
-  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><header class="topbar">'+(o.back?'<button type="button" class="iconbtn" data-act="back" aria-label="返回">'+icon('chev')+'</button>':'<span class="sp"></span>')+'<h1>'+esc(o.title)+'</h1>'+(o.right||'<span class="sp"></span>')+'</header>'+(o.flash!==false?flashHtml():'')+'<div class="content">'+o.body+'</div>'+(o.foot?'<div class="foot">'+o.foot+'</div>':'');
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><header class="topbar">'+(o.back?'<button type="button" class="iconbtn" data-act="back" aria-label="返回">'+icon('chev')+'</button>':'<span class="sp"></span>')+'<h1>'+esc(o.title)+'</h1>'+(o.right||'<span class="sp"></span>')+'</header><div class="content">'+o.body+'</div>'+(o.foot?'<div class="foot">'+o.foot+'</div>':'');
 }
 function field(name, label, value, unit){
   return '<label class="field"><span>'+esc(label)+'</span><input data-field="'+esc(name)+'" value="'+esc(value)+'" inputmode="decimal" autocomplete="off">'+(unit?'<em>'+esc(unit)+'</em>':'')+'</label>';
@@ -727,7 +728,7 @@ function labelHtml(rx){
 }
 
 function viewLogin(){
-  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div>'+flashHtml()+'<div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
 }
 function todoItems(){
   if (!user) return [];
@@ -1026,7 +1027,7 @@ function renderPhone(){
   const name = ui.screen.name;
   const view = views[name] || viewLogin;
   const fab = name==='login' ? '<button type="button" class="settings-fab" data-act="openSettings">设置</button>' : '';
-  document.getElementById('viewport').innerHTML = '<div class="scroll">'+view()+'</div>'+fab+renderModal();
+  document.getElementById('viewport').innerHTML = '<div class="scroll">'+view()+'</div>'+flashHtml()+fab+renderModal();
 }
 function renderDesk(){
   const rx = ui.focusId ? findRx(ui.focusId) : null;
