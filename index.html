@@ -283,7 +283,10 @@
     top: 11px; left: 50%; width: 118px; height: 34px; transform: translateX(-50%);
     background: #000; border-radius: 20px;
   }
-  .statusbar { padding: 54px 22px 2px; color: #000; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+  .statusbar {
+    position: relative; z-index: 7; height: 54px; padding: 0 22px; margin: 0;
+    align-items: center; color: #000; letter-spacing: 0; font-size: 15px; font-weight: 600;
+  }
   .topbar { background: rgba(242,242,247,.82); backdrop-filter: saturate(180%) blur(20px); }
   .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
   .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
@@ -694,7 +697,7 @@ function flashHtml(){
   return '<div class="flash '+(f.tone||'ok')+'" role="status"><p>'+esc(f.text)+'</p>'+extra+'<button type="button" data-act="dismiss" aria-label="关闭">×</button></div>';
 }
 function shell(o){
-  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span><span>仲圣煎药</span><span>手持</span></div><header class="topbar">'+(o.back?'<button type="button" class="iconbtn" data-act="back" aria-label="返回">'+icon('chev')+'</button>':'<span class="sp"></span>')+'<h1>'+esc(o.title)+'</h1>'+(o.right||'<span class="sp"></span>')+'</header>'+(o.flash!==false?flashHtml():'')+'<div class="content">'+o.body+'</div>'+(o.foot?'<div class="foot">'+o.foot+'</div>':'');
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span><span>仲圣煎药</span></div><header class="topbar">'+(o.back?'<button type="button" class="iconbtn" data-act="back" aria-label="返回">'+icon('chev')+'</button>':'<span class="sp"></span>')+'<h1>'+esc(o.title)+'</h1>'+(o.right||'<span class="sp"></span>')+'</header>'+(o.flash!==false?flashHtml():'')+'<div class="content">'+o.body+'</div>'+(o.foot?'<div class="foot">'+o.foot+'</div>':'');
 }
 function field(name, label, value, unit){
   return '<label class="field"><span>'+esc(label)+'</span><input data-field="'+esc(name)+'" value="'+esc(value)+'" inputmode="decimal" autocomplete="off">'+(unit?'<em>'+esc(unit)+'</em>':'')+'</label>';
@@ -708,7 +711,7 @@ function labelHtml(rx){
 }
 
 function viewLogin(){
-  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span><span>仲圣煎药</span><span>手持</span></div>'+flashHtml()+'<div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
+  return '<div class="statusbar"><span data-live="clock">'+clock()+'</span><span>仲圣煎药</span></div>'+flashHtml()+'<div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">扫描员工号进入主页。配药可以不登录，先扫配药员工号，再扫处方号。</p><button type="button" class="btn primary" data-act="openScan" data-ctx="login">扫描员工号登录</button><button type="button" class="btn ghost" data-act="openDispense">配药扫描</button><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
 }
 function todoItems(){
   if (!user) return [];
