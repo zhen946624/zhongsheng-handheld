@@ -396,6 +396,11 @@
   .fn { min-height: 96px; }
   .altbtn { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; font-family: var(--sans); background: #F2F2F7; }
   .mini-seal { border-radius: 999px; font-family: var(--sans); background: #F2F2F7; }
+  .slip-kicker .rx-type {
+    letter-spacing: 0; font-size: 13px; line-height: 1.2; font-weight: 400;
+    color: #FF7A00; background: #FFF3E8; border-radius: 999px; padding: 4px 10px;
+  }
+  .slip-status { font-size: 13px; font-weight: 400; letter-spacing: 0; color: #1C1C1E; }
   .slip .note.special { color: #FF7A00; font-size: 13px; font-weight: 400; }
   .mini-seal.bad, .tag.pre, .danger-text, .err, .chip.on { color: var(--danger); }
   .chip.on { border-color: var(--danger); }
@@ -932,7 +937,7 @@ function hasSpecial(rx){
 }
 function slip(rx){
   const note = rx.note ? '<p class="note'+(hasSpecial(rx)?' special':'')+'">'+esc(rx.note)+'</p>' : '';
-  return '<article class="slip"><div class="slip-kicker"><span>处方笺</span><span>'+esc(rx.type)+'</span></div><div class="slip-top"><div><strong>'+esc(rx.patient)+'</strong> <small>'+esc(rx.gender)+' · '+rx.age+'岁</small></div><em class="mini-seal '+toneOf(rx.status)+'">'+esc(rx.status)+'</em></div><p class="slip-src">'+esc(rx.hospital)+' · '+esc(rx.dept)+' · '+esc(rx.doctor)+'</p><p class="diag">'+esc(rx.diagnosis)+'</p><div class="slip-meta"><span>'+rx.doses+(rx.doseUnit||'剂')+'</span><span>'+esc(rx.usage)+'</span></div><p class="rxid">'+esc(rx.id)+'</p>'+note+'</article>';
+  return '<article class="slip"><div class="slip-kicker"><span>处方笺</span><span class="rx-type">'+esc(rx.type)+'</span></div><div class="slip-top"><div><strong>'+esc(rx.patient)+'</strong> <small>'+esc(rx.gender)+' · '+rx.age+'岁</small></div><span class="slip-status">'+esc(rx.status)+'</span></div><p class="slip-src">'+esc(rx.hospital)+' · '+esc(rx.dept)+' · '+esc(rx.doctor)+'</p><p class="diag">'+esc(rx.diagnosis)+'</p><div class="slip-meta"><span>'+rx.doses+(rx.doseUnit||'剂')+'</span><span>'+esc(rx.usage)+'</span></div><p class="rxid">'+esc(rx.id)+'</p>'+note+'</article>';
 }
 function herbList(herbs){
   if (!herbs || !herbs.length) return '<p class="lead">饮片明细未录入。</p>';
