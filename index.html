@@ -128,6 +128,26 @@
   .remember { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #1C1C1E; }
   .remember input { width: 18px; height: 18px; margin: 0; accent-color: #007AFF; }
   .login-extra .textbtn { padding: 0; font-size: 14px; }
+  .steps { display: flex; gap: 8px; margin: 2px 0 8px; }
+  .steps span { flex: 1; text-align: center; font-size: 12px; color: #8E8E93; padding-bottom: 6px; border-bottom: 2px solid #E5E5EA; }
+  .steps span.on { color: #007AFF; border-bottom-color: #007AFF; font-weight: 600; }
+  .steps span.done { color: #1C1C1E; border-bottom-color: #34C759; }
+  .code-row { display: flex; align-items: flex-end; gap: 8px; }
+  .code-row .field { flex: 1; }
+  .codebtn {
+    height: 46px; margin: 12px 0; padding: 0 12px; border-radius: 14px; white-space: nowrap;
+    background: #fff; color: #007AFF; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .codebtn:disabled { color: #8E8E93; }
+  .picked span { display: block; margin-top: 2px; }
+  .sms-note {
+    margin: 8px 0 12px; padding: 10px 12px 12px; border-radius: 16px; background: #fff;
+    box-shadow: 0 8px 22px rgba(0,0,0,.12); text-align: left;
+  }
+  .sms-h { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #8E8E93; }
+  .sms-h button { border: 0; background: transparent; color: #8E8E93; width: 24px; height: 24px; padding: 0; font-size: 16px; }
+  .sms-note strong { display: block; margin-top: 4px; font-size: 22px; letter-spacing: .18em; color: #1C1C1E; font-weight: 700; }
+  .sms-note p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #3A3A3C; }
   .acc-list { list-style: none; margin: 8px 0 0; padding: 0; }
   .acc-list button { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(60,60,67,.12); font-size: 13px; text-align: left; }
   .acc-list span { color: #8E8E93; }
@@ -397,20 +417,20 @@ const PERM_NAME = {
   decoctQc:'煎药抽检', formulaQc:'配方抽检', patrol:'机器巡检', query:'处方查询', soakQuery:'浸泡查询'
 };
 const employees = [
-  { no:'YG0001', name:'沈知衡', role:'主管', perms:['all'] },
-  { no:'YG1008', name:'林晚宁', role:'调剂员', perms:['dispense','query'] },
-  { no:'YG1016', name:'苏清和', role:'复核员', perms:['review','query'] },
-  { no:'YG1022', name:'王承泽', role:'浸泡员', perms:['soak','query'] },
-  { no:'YG1030', name:'赵怀瑾', role:'先煎员', perms:['preDecoct','query'] },
-  { no:'YG1038', name:'陈砚秋', role:'煎煮员', perms:['decoct','query'] },
-  { no:'YG1044', name:'周以迟', role:'后下员', perms:['afterAdd','query'] },
-  { no:'YG1051', name:'吴明川', role:'收煎员', perms:['endDecoct','query'] },
-  { no:'YG1060', name:'郑若浓', role:'浓缩员', perms:['concentrate','query'] },
-  { no:'YG1066', name:'何嘉树', role:'收膏员', perms:['paste','query'] },
-  { no:'YG1072', name:'马文锦', role:'包装员', perms:['pack','query'] },
-  { no:'YG1080', name:'钱启年', role:'发药员', perms:['ship','query'] },
-  { no:'YG1090', name:'李衡', role:'质检员', perms:['decoctQc','formulaQc','query'] },
-  { no:'YG1099', name:'孙守正', role:'巡检员', perms:['patrol','query'] }
+  { no:'YG0001', name:'沈知衡', role:'主管', phone:'13805710001', perms:['all'] },
+  { no:'YG1008', name:'林晚宁', role:'调剂员', phone:'13705711008', perms:['dispense','query'] },
+  { no:'YG1016', name:'苏清和', role:'复核员', phone:'13605711016', perms:['review','query'] },
+  { no:'YG1022', name:'王承泽', role:'浸泡员', phone:'15905711022', perms:['soak','query'] },
+  { no:'YG1030', name:'赵怀瑾', role:'先煎员', phone:'15805711030', perms:['preDecoct','query'] },
+  { no:'YG1038', name:'陈砚秋', role:'煎煮员', phone:'15105711038', perms:['decoct','query'] },
+  { no:'YG1044', name:'周以迟', role:'后下员', phone:'15005711044', perms:['afterAdd','query'] },
+  { no:'YG1051', name:'吴明川', role:'收煎员', phone:'18705711051', perms:['endDecoct','query'] },
+  { no:'YG1060', name:'郑若浓', role:'浓缩员', phone:'18605711060', perms:['concentrate','query'] },
+  { no:'YG1066', name:'何嘉树', role:'收膏员', phone:'13905711066', perms:['paste','query'] },
+  { no:'YG1072', name:'马文锦', role:'包装员', phone:'18805711072', perms:['pack','query'] },
+  { no:'YG1080', name:'钱启年', role:'发药员', phone:'13505711080', perms:['ship','query'] },
+  { no:'YG1090', name:'李衡', role:'质检员', phone:'13305711090', perms:['decoctQc','formulaQc','query'] },
+  { no:'YG1099', name:'孙守正', role:'巡检员', phone:'13105711099', perms:['patrol','query'] }
 ];
 employees.forEach(e => { e.password = '123456'; });
 const SCALES = [
@@ -448,7 +468,7 @@ const VISITS = [
 ];
 const LIQUID = ['煎煮中','已后下','二煎中','已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包','已发药'];
 
-const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false };
+const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false, sms:null };
 let db = null, user = null, visited = new Set();
 
 function pad(n){ return String(n).padStart(2,'0'); }
@@ -861,12 +881,45 @@ function viewLogin(){
   const extra = '<div class="login-extra"><label class="remember" data-act="toggleRemember"><input type="checkbox" tabindex="-1"'+(ui.remember?' checked':'')+'>记住密码</label><button type="button" class="textbtn" data-act="openForgot">忘记密码</button></div>';
   return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><div class="login"><div class="seal-mark">煎</div><p class="eyebrow">'+esc(db.settings.org)+'</p><h1>仲圣煎药</h1><p class="sub">手持工作站</p><p class="lead">使用员工账号和密码登录。登录后按岗位权限办理工序。</p><div class="login-form"><label class="field"><span>账号</span><input data-field="account" data-enter="login" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label><label class="field"><span>密码</span><input data-field="password" data-enter="login" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="current-password" placeholder="请输入密码"></label>'+extra+errHtml()+'<button type="button" class="btn primary" data-act="login">登录</button></div><p class="link-line">'+esc(db.settings.host)+':'+esc(db.settings.port)+'</p></div>';
 }
+function maskPhone(phone){
+  const p = String(phone||'');
+  if (p.length<7) return p || '未绑定';
+  return p.slice(0,3)+'****'+p.slice(-4);
+}
+function smsWaitLeft(account){
+  if (!ui.sms || ui.sms.account!==account) return 0;
+  return Math.max(0, 60000 - (Date.now()-ui.sms.sentAt));
+}
+function smsBtnLabel(account){
+  const left = smsWaitLeft(account);
+  if (left>0) return Math.ceil(left/1000)+' 秒后重发';
+  return ui.sms && ui.sms.account===account ? '重新获取' : '获取验证码';
+}
+function stepBar(n){
+  return '<p class="steps">'+['验证账号','手机验证','新密码'].map((label,i) => '<span class="'+(i<n?'done':i===n?'on':'')+'">'+label+'</span>').join('')+'</p>';
+}
 function viewForgot(){
-  if ((ui.screen.step||'account')==='account') {
-    return shell({ title:'忘记密码', back:true, body:'<p class="lead">输入员工号。核对姓名和岗位后，再设置新密码。</p><label class="field"><span>账号</span><input data-field="account" data-enter="forgotNext" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="forgotNext">下一步</button>' });
+  const step = ui.screen.step||'account';
+  if (step==='account') {
+    return shell({ title:'忘记密码', back:true, body:stepBar(0)+'<p class="lead">输入员工号。下一步会向该账号绑定的原手机号发送验证码。</p><label class="field"><span>账号</span><input data-field="account" data-enter="forgotNext" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="forgotNext">下一步</button>' });
   }
   const emp = employees.find(e => e.no===ui.screen.account);
-  return shell({ title:'重置密码', back:true, body:'<div class="picked"><b>'+esc(emp.name)+'</b><span>'+esc(emp.role)+' · '+esc(emp.no)+'</span></div><p class="lead">设置新密码，至少 6 位。完成后使用新密码登录。</p><label class="field"><span>新密码</span><input data-field="password" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="new-password" placeholder="至少 6 位"></label><label class="field"><span>确认密码</span><input data-field="password2" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password2||'')+'" autocomplete="new-password" placeholder="再次输入新密码"></label>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="forgotSave">重置密码</button>' });
+  if (!emp) return shell({ title:'忘记密码', back:true, body:'<p class="lead">账号不存在。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="back">返回</button>' });
+  if (step==='verify') {
+    const sent = ui.sms && ui.sms.account===emp.no;
+    const wait = smsWaitLeft(emp.no);
+    const lead = sent ? '验证码已发送至 '+maskPhone(emp.phone)+'，5 分钟内有效。请查看手机短信后填入。' : '确认是本人账号后，向绑定的原手机号发送验证码。';
+    const btn = '<button type="button" class="codebtn" data-act="sendSms" data-live="smsBtn"'+(wait>0?' disabled':'')+'>'+smsBtnLabel(emp.no)+'</button>';
+    const body = stepBar(1)+'<div class="picked"><b>'+esc(emp.name)+'</b><span>'+esc(emp.role)+' · '+esc(emp.no)+'</span><span>原手机号 '+esc(maskPhone(emp.phone))+'</span></div><p class="lead">'+lead+'</p>'+smsHtml()+'<div class="code-row"><label class="field"><span>验证码</span><input data-field="code" data-enter="forgotVerify" value="'+esc(ui.draft.code||'')+'" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码"></label>'+btn+'</div>'+errHtml();
+    return shell({ title:'手机验证', back:true, body, foot:'<button type="button" class="btn primary" data-act="forgotVerify">下一步</button>' });
+  }
+  return shell({ title:'重置密码', back:true, body:stepBar(2)+'<div class="picked"><b>'+esc(emp.name)+'</b><span>'+esc(emp.role)+' · '+esc(emp.no)+'</span><span>已验证 '+esc(maskPhone(emp.phone))+'</span></div><p class="lead">设置新密码，至少 6 位。完成后使用新密码登录。</p><label class="field"><span>新密码</span><input data-field="password" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="new-password" placeholder="至少 6 位"></label><label class="field"><span>确认密码</span><input data-field="password2" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password2||'')+'" autocomplete="new-password" placeholder="再次输入新密码"></label>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="forgotSave">重置密码</button>' });
+}
+function smsHtml(){
+  const s = ui.sms;
+  if (!s || !s.show || ui.screen.name!=='forgot') return '';
+  const emp = employees.find(e => e.no===s.account);
+  return '<div class="sms-note" role="status"><div class="sms-h"><span>信息 · 刚刚</span><button type="button" data-act="dismissSms" aria-label="关闭">×</button></div><strong>'+esc(s.code)+'</strong><p>【'+esc(db.settings.org)+'】验证码 '+esc(s.code)+'，5 分钟内有效。用于重置'+(emp?' '+esc(emp.name):'')+'的登录密码，请勿泄露。</p></div>';
 }
 function todoModule(p){
   if (p.kind==='choice' || p.waitKey==='soak' || p.waitKey==='decoct' || p.waitKey==='second') return '煎煮';
@@ -1285,7 +1338,7 @@ function renderDesk(){
     ['膏方代煎','同代煎至结束煎煮，然后自动沉淀 → 结束沉淀 → 收膏 → 打包 → 发药。'],
     ['膏方代配','配药 → 复核，即结束。']
   ].map(([t,d]) => '<div class="flow-block"><h2>'+t+'</h2><p>'+d+'</p></div>').join('');
-  const accounts = '<div class="flow-block"><h2>演示账号</h2><p>初始密码均为 123456。重置后以新密码为准。在登录页点姓名可填入账号。</p><ul class="acc-list">'+employees.map(e => '<li><button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+' · '+esc(e.no)+'</span></button></li>').join('')+'</ul></div>';
+  const accounts = '<div class="flow-block"><h2>演示账号</h2><p>初始密码均为 123456。重置后以新密码为准。忘记密码会向该员工绑定的原手机号发送验证码。在登录页点姓名可填入账号。</p><ul class="acc-list">'+employees.map(e => '<li><button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+' · '+esc(e.no)+'</span></button></li>').join('')+'</ul></div>';
   const passed = VISITS.filter(([id]) => visited.has(id)).length;
   const cover = '<div class="cover">'+VISITS.map(([id,label]) => '<i class="'+(visited.has(id)?'on':'')+'">'+label+'</i>').join('')+'</div>';
   const reset = ui.resetArm
@@ -1297,6 +1350,13 @@ function updateLive(){
   document.querySelectorAll('[data-live]').forEach(el => {
     const spec = el.dataset.live;
     if (spec==='clock') { el.textContent = clock(); return; }
+    if (spec==='smsBtn') {
+      const account = ui.screen && ui.screen.account;
+      const left = smsWaitLeft(account);
+      el.textContent = smsBtnLabel(account);
+      el.disabled = left>0;
+      return;
+    }
     if (spec.startsWith('remain|')) {
       const parts = spec.split('|');
       const rx = findRx(parts[1]);
@@ -1551,16 +1611,55 @@ function forgotNext(){
   if (!account) { ui.inlineError='请输入账号'; render(); return; }
   const emp = employees.find(e => e.no.toLowerCase()===account.toLowerCase());
   if (!emp) { ui.inlineError='账号不存在'; render(); return; }
+  if (!emp.phone) { ui.inlineError='该账号未绑定手机号，请联系主管重置'; render(); return; }
   ui.draft.account = emp.no;
+  ui.draft.code = '';
   ui.draft.password = '';
   ui.draft.password2 = '';
   ui.inlineError = '';
-  ui.screen = { name:'forgot', step:'reset', account:emp.no };
+  if (!ui.sms || ui.sms.account!==emp.no) ui.sms = null;
+  ui.screen = { name:'forgot', step:'verify', account:emp.no };
+  render();
+}
+function sendSms(){
+  const emp = employees.find(e => e.no===ui.screen.account);
+  if (!emp || !emp.phone) { ui.inlineError='该账号未绑定手机号，请联系主管重置'; render(); return; }
+  if (smsWaitLeft(emp.no)>0) return;
+  ui.sms = { account:emp.no, code:String(Math.floor(100000+Math.random()*900000)), sentAt:Date.now(), show:true, tries:0 };
+  ui.inlineError = '';
+  render();
+}
+function forgotVerify(){
+  const emp = employees.find(e => e.no===ui.screen.account);
+  if (!emp) { ui.inlineError='账号不存在'; ui.screen={ name:'forgot', step:'account' }; render(); return; }
+  const sms = ui.sms;
+  const code = (ui.draft.code||'').trim();
+  if (!sms || sms.account!==emp.no) { ui.inlineError='请先获取验证码'; render(); return; }
+  if (Date.now()-sms.sentAt > 5*60000) { ui.sms.show=false; ui.inlineError='验证码已过期，请重新获取'; render(); return; }
+  if (!/^\d{6}$/.test(code)) { ui.inlineError='请输入 6 位验证码'; render(); return; }
+  if (code!==sms.code) {
+    sms.tries = (sms.tries||0)+1;
+    ui.inlineError = sms.tries>=5 ? '验证码错误次数过多，请重新获取' : '验证码不正确';
+    if (sms.tries>=5) ui.sms = null;
+    render();
+    return;
+  }
+  ui.sms.show = false;
+  ui.draft.password = '';
+  ui.draft.password2 = '';
+  ui.inlineError = '';
+  ui.screen = { name:'forgot', step:'reset', account:emp.no, verified:true };
   render();
 }
 function forgotSave(){
   const emp = employees.find(e => e.no===ui.screen.account);
   if (!emp) { ui.inlineError='账号不存在'; ui.screen={ name:'forgot', step:'account' }; render(); return; }
+  if (!ui.screen.verified || !ui.sms || ui.sms.account!==emp.no) {
+    ui.inlineError = '请先完成手机验证';
+    ui.screen = { name:'forgot', step:'verify', account:emp.no };
+    render();
+    return;
+  }
   const next = ui.draft.password||'';
   const again = ui.draft.password2||'';
   if (!next || !again) { ui.inlineError='请填写新密码并再次确认'; render(); return; }
@@ -1571,6 +1670,7 @@ function forgotSave(){
   if (auth.remember && auth.remember.account===emp.no) auth.remember = null;
   saveAuth();
   ui.remember = false;
+  ui.sms = null;
   ui.draft = { account:emp.no };
   ui.inlineError = '';
   ui.flash = { tone:'ok', text:'密码已重置，请使用新密码登录' };
@@ -1671,20 +1771,30 @@ function onClick(e){
   const code = btn.dataset.code;
   if (act==='dismiss') { ui.flash=null; render(); return; }
   if (act==='back' && ui.screen.name==='forgot' && ui.screen.step==='reset') {
-    ui.draft.account = ui.screen.account || ui.draft.account || '';
     ui.draft.password = '';
     ui.draft.password2 = '';
+    ui.inlineError = '';
+    ui.screen = { name:'forgot', step:'verify', account:ui.screen.account };
+    render();
+    return;
+  }
+  if (act==='back' && ui.screen.name==='forgot' && ui.screen.step==='verify') {
+    ui.draft.account = ui.screen.account || ui.draft.account || '';
+    ui.draft.code = '';
     ui.inlineError = '';
     ui.screen = { name:'forgot', step:'account' };
     render();
     return;
   }
+  if (act==='dismissSms') { if (ui.sms) ui.sms.show=false; render(); return; }
   if (act==='back' || act==='home') return goHome();
   if (act==='openProfile') { if (!user) return; ui.modal={ type:'profile' }; ui.inlineError=''; render(); return; }
   if (act==='logout') { user=null; ui.flash=null; ui.modal=null; return openLogin(); }
   if (act==='toggleRemember') { ui.remember=!ui.remember; render(); return; }
-  if (act==='openForgot') { ui.inlineError=''; ui.draft.password=''; ui.draft.password2=''; ui.screen={ name:'forgot', step:'account' }; render(); return; }
+  if (act==='openForgot') { ui.inlineError=''; ui.sms=null; ui.draft.password=''; ui.draft.password2=''; ui.draft.code=''; ui.screen={ name:'forgot', step:'account' }; render(); return; }
   if (act==='forgotNext') return forgotNext();
+  if (act==='sendSms') return sendSms();
+  if (act==='forgotVerify') return forgotVerify();
   if (act==='forgotSave') return forgotSave();
   if (act==='fillAccount') {
     if (ui.screen.name!=='login') return;
@@ -2023,7 +2133,7 @@ document.body.addEventListener('keydown', e => {
     const fake = document.querySelector('[data-act="login"]');
     if (fake) fake.click();
   }
-  if (e.key==='Enter' && (e.target.dataset.enter==='forgotNext' || e.target.dataset.enter==='forgotSave')) {
+  if (e.key==='Enter' && (e.target.dataset.enter==='forgotNext' || e.target.dataset.enter==='forgotVerify' || e.target.dataset.enter==='forgotSave')) {
     e.preventDefault();
     const fake = document.querySelector('[data-act="'+e.target.dataset.enter+'"]');
     if (fake) fake.click();
@@ -2057,6 +2167,11 @@ render();
 setInterval(() => {
   if (ui.flash && !ui.flash.timer && ui.flash.at && Date.now()-ui.flash.at > 2500) {
     ui.flash = null;
+    render();
+    return;
+  }
+  if (ui.sms && ui.sms.show && Date.now()-ui.sms.sentAt > 5*60000) {
+    ui.sms.show = false;
     render();
     return;
   }
