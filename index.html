@@ -1517,8 +1517,7 @@ function openLogin(){
   render();
 }
 function showResult(o){
-  const actions = (o.actions ? o.actions.slice() : [{ act:'home', label:user?'返回主页':'返回登录', primary:true }]);
-  if (o.rxId && allow('query') && !actions.some(a => a.act==='goQuery')) actions.push({ act:'goQuery', label:'查看流程', id:o.rxId });
+  const actions = (o.actions || []).filter(a => a.act!=='home' && a.act!=='goQuery');
   ui.result = Object.assign({ seal:'成', lines:[], extra:'', sub:'' }, o, { actions });
   ui.modal = null;
   ui.inlineError = '';
@@ -1635,7 +1634,7 @@ function tryDispense(code){
   rx.status = '已配药';
   log(rx, '配药', ui.draft.empName, '配药完成');
   mark('dispense');
-  showResult({ title:'配药成功', sub:'下一工序 · 复核 · 复核岗', seal:'配', rxId:rx.id, actions:[{act:'home', label:'返回主页', primary:true},{act:'openDispense', label:'继续配药'}] });
+  showResult({ title:'配药成功', sub:'下一工序 · 复核 · 复核岗', seal:'配', rxId:rx.id, actions:[{act:'openDispense', label:'继续配药'}] });
 }
 function pickedDrugs(){ return [...document.querySelectorAll('[data-drug]:checked')].map(el => el.dataset.drug); }
 function addDrugs(rx, names, tag){
@@ -2176,7 +2175,7 @@ function savePatrol(){
   m.inspections.unshift(rec);
   mark('patrol');
   const bad = rec.normal==='no' || rec.clean==='no' || rec.sterile==='no';
-  showResult({ title: bad?'巡检已保存，含异常项':'巡检已保存', sub:'已同步至 Web「基础模块 / 煎药机管理」。可继续巡检下一台。', seal:'巡', lines:[m.name+' · 运行'+(rec.normal==='yes'?'正常':'异常')+' / 卫生'+(rec.clean==='yes'?'合格':'不合格')+' / '+(rec.sterile==='yes'?'已消毒':'未消毒')], actions:[{ act:'openPatrol', label:'继续巡检', primary:true }, { act:'home', label:'返回主页' }] });
+  showResult({ title: bad?'巡检已保存，含异常项':'巡检已保存', sub:'已同步至 Web「基础模块 / 煎药机管理」。可继续巡检下一台。', seal:'巡', lines:[m.name+' · 运行'+(rec.normal==='yes'?'正常':'异常')+' / 卫生'+(rec.clean==='yes'?'合格':'不合格')+' / '+(rec.sterile==='yes'?'已消毒':'未消毒')], actions:[{ act:'openPatrol', label:'继续巡检', primary:true }] });
 }
 document.body.addEventListener('click', onClick);
 document.body.addEventListener('keydown', e => {
