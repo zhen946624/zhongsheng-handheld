@@ -432,12 +432,13 @@
   }
   .dialog h3 { margin: 0 0 8px; text-align: center; font-size: 17px; font-weight: 600; }
   .dialog > p { margin: 0; text-align: center; color: #636366; font-size: 15px; line-height: 1.45; }
-  .dialog .field { margin: 14px 0 0; }
+  .dialog .field { margin: 14px 0 0; text-align: left; }
+  .dialog .field input { border: 0; border-radius: 10px; background: #F2F2F7; }
   .dialog textarea {
     width: 100%; min-height: 88px; border: 0; border-radius: 10px; background: #F2F2F7;
     padding: 12px; font-size: 16px; color: #1C1C1E; resize: none;
   }
-  .dialog .err { margin: 8px 0 0; }
+  .dialog .err { margin: 8px 0 0; color: var(--danger); text-align: center; }
   .dialog-acts { display: flex; gap: 10px; margin-top: 16px; }
   .dialog-acts .btn { flex: 1; }
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
@@ -1223,7 +1224,7 @@ function viewBind(){
 function viewSoak(){
   const rx = currentRx();
   const alert = needPre(rx) ? '<div class="warnbox"><b>浸泡提示</b><p>本方含先煎药品：'+esc(hasTag(rx,'先煎')?rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、'):'饮片未录入，浸泡完成后需手动选择')+'。浸泡完成后请先煎，再开始煎煮。</p></div>' : '';
-  return shell({ title:'开始浸泡', back:true, body: rxInfo(rx)+alert+'<p class="lead">浸泡时长 '+rx.soakMinutes+' 分钟。确认后开始计时。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="confirmSoak">开始浸泡</button>' });
+  return shell({ title:'开始浸泡', back:true, body: rxInfo(rx)+alert+'<p class="lead">浸泡时长 '+rx.soakMinutes+' 分钟。确认后开始计时。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSoak">开始浸泡</button>' });
 }
 function nextStepControl(rx){
   const p = plan(rx);
@@ -1423,6 +1424,10 @@ function renderModal(){
     }).join('') || '<p class="sheet-tip">没有可扫描的对象。</p>';
     const tip = m.context==='login' ? '<p class="sheet-tip">走完全程可登录主管沈知衡。换岗位即可看到权限交接。</p>' : (stepMeta ? '<p class="sheet-tip">只列出「'+esc(stepMeta.label)+'」这一工序的处方。</p>' : '');
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>'+esc(stepMeta?stepMeta.btn:'扫描')+'</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
+  }
+  if (m.type==='soakTime') {
+    const minutes = ui.draft.soakMinutes==null ? '30' : ui.draft.soakMinutes;
+    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>开始浸泡</h3><p>确认后开始计时。</p>'+field('soakMinutes','浸泡时间', minutes, '分钟')+(ui.inlineError?'<p class="err">'+esc(ui.inlineError)+'</p>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="confirmSoak">确定</button></div></div></div>';
   }
   if (m.type==='reviewFail') {
     return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>复核不通过</h3><p>当前处方需要重新配方。</p><label class="field"><span>不通过原因</span><textarea data-field="failReason" rows="3" placeholder="请输入原因">'+esc(ui.draft.failReason||'')+'</textarea></label>'+(ui.inlineError?'<p class="err">'+esc(ui.inlineError)+'</p>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="reviewSubmitFail">确定</button></div></div></div>';
@@ -2017,16 +2022,33 @@ function onClick(e){
     log(rx,'绑桶',user.name,b.id+' / '+b.rfid); mark('bind');
     return showResult({ title:'绑桶完成', sub:'下一工序 · 开始浸泡 · 浸泡岗', seal:'桶', rxId:rx.id });
   }
+  if (act==='askSoak') {
+    ui.draft.soakMinutes = '30';
+    ui.inlineError = '';
+    ui.modal = { type:'soakTime' };
+    render();
+    return;
+  }
   if (act==='confirmSoak') {
     const rx = currentRx();
+    const raw = String(ui.draft.soakMinutes==null?'30':ui.draft.soakMinutes).trim();
+    const minutes = /^[0-9]+$/.test(raw) ? parseInt(raw, 10) : 0;
+    if (minutes<1 || minutes>240) {
+      ui.inlineError = '浸泡时间需在 1–240 分钟';
+      ui.modal = { type:'soakTime' };
+      render();
+      return;
+    }
     if (!rx.bucketId || !db.buckets.some(b => b.id===rx.bucketId && b.rxId===rx.id)) {
       const free = db.buckets.find(b => !b.rxId);
       if (free) { free.rxId = rx.id; rx.bucketId = free.id; }
     }
+    rx.soakMinutes = minutes;
     rx.status='浸泡中';
-    rx.timers.soak = { start:Date.now(), minutes:rx.soakMinutes||30, done:false };
+    rx.timers.soak = { start:Date.now(), minutes, done:false };
     const names = rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、');
-    log(rx,'开始浸泡',user.name,'预计 '+(rx.soakMinutes||30)+' 分钟'+(rx.bucketId?'，'+rx.bucketId:'')+(names?'，含先煎 '+names:''));
+    log(rx,'开始浸泡',user.name,'预计 '+minutes+' 分钟'+(rx.bucketId?'，'+rx.bucketId:'')+(names?'，含先煎 '+names:''));
+    ui.modal = null;
     mark('soak');
     return showResult({ title:'浸泡已开始', sub: needPre(rx)?'已提示先煎药品。浸泡完成后建议先煎，再煎煮。':'浸泡完成后扫描处方，开始煎煮。', seal:'浸', rxId:rx.id });
   }
