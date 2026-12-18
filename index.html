@@ -45,7 +45,6 @@
   }
   aside h1 { font-family: var(--serif); font-size: 28px; font-weight: 700; margin: 0 0 6px; letter-spacing: .08em; }
   .aside-kicker { margin: 0; color: var(--gold-line); letter-spacing: .22em; font-size: 12px; }
-  .aside-lead { color: #D9CBB8; font-size: 13px; line-height: 1.7; }
   .meta-now { margin: 16px 0; padding-top: 12px; border-top: 1px solid rgba(243,235,221,.12); }
   .meta-now b { display: block; font-family: var(--serif); font-size: 16px; font-weight: 600; }
   .meta-now span, .fine { color: #B7A894; font-size: 12px; line-height: 1.6; }
@@ -300,7 +299,7 @@
   aside { background: rgba(255,255,255,.92); color: var(--ink); border-right: 1px solid rgba(60,60,67,.12); border-left: 0; }
   aside h1, .flow-block h2, .meta-now b { letter-spacing: -0.02em; }
   .aside-kicker { color: #007AFF; letter-spacing: .18em; }
-  .aside-lead, .flow-block p, .meta-now span, .fine { color: #636366; }
+  .flow-block p, .meta-now span, .fine { color: #636366; }
   .pipe li, .cover i { border-radius: 999px; background: #F2F2F7; }
   .cover i.on { color: #248A3D; background: #E5F8EC; border-color: transparent; }
   .desk-actions button, .mini { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; background: #fff; }
@@ -1324,7 +1323,7 @@ function renderDesk(){
   const reset = ui.resetArm
     ? '<div class="desk-actions"><button type="button" data-act="resetDo">确认恢复</button><button type="button" data-act="resetCancel">取消</button></div>'
     : '<div class="desk-actions"><button type="button" data-act="resetAsk">恢复初始数据</button></div>';
-  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。各工序从首页卡片进入；抽检不合格会回到重煎、浓缩、重新调配或补药。</p>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
+  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
 }
 function updateLive(){
   document.querySelectorAll('[data-live]').forEach(el => {
