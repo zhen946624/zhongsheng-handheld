@@ -508,7 +508,7 @@ function canDecoctQc(rx){ return !!(rx && DECOCT_QC.includes(rx.status) && rx.th
 const FORMULA_QC = ['已配药','复核不通过','已复核'];
 function canFormulaQc(rx){ return !!(rx && FORMULA_QC.includes(rx.status) && theoryWeight(rx)>0); }
 
-const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false, sms:null };
+const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false, sms:null, nav:[], navSkip:false, navKey:'', navSnap:null };
 let db = null, user = null, visited = new Set();
 
 function pad(n){ return String(n).padStart(2,'0'); }
@@ -1488,9 +1488,21 @@ function updateLive(){
     }
   });
 }
+function navKey(s){
+  if (!s) return '';
+  return [s.name, s.rxId||'', s.card||'', s.step||'', s.variant||'', s.machineId||''].join('|');
+}
+function navClone(v){
+  try { return JSON.parse(JSON.stringify(v||{})); } catch (e) { return {}; }
+}
 function render(){
   try {
     prepare();
+    const key = navKey(ui.screen);
+    if (!ui.navSkip && ui.navSnap && ui.navKey && ui.navKey!==key) ui.nav.push(ui.navSnap);
+    ui.navKey = key;
+    ui.navSnap = { screen:navClone(ui.screen), draft:navClone(ui.draft) };
+    ui.navSkip = false;
     renderPhone();
     renderDesk();
     persist();
@@ -1520,17 +1532,40 @@ function restore(){
     return true;
   } catch (e) { return false; }
 }
+function resetNav(){
+  ui.nav = [];
+  ui.navSkip = true;
+}
 function flashHome(tone, text, extra){
   ui.flash = Object.assign({ tone, text }, extra||{});
   ui.inlineError = '';
   ui.modal = null;
+  resetNav();
   ui.screen = { name: user ? 'home' : 'login' };
+  render();
+}
+function goBack(){
+  ui.flash = null;
+  ui.modal = null;
+  ui.inlineError = '';
+  ui.navSkip = true;
+  const prev = ui.nav.pop();
+  if (!prev) {
+    if (!user) return openLogin();
+    ui.screen = { name:'home' };
+    ui.draft = {};
+    render();
+    return;
+  }
+  ui.screen = prev.screen;
+  ui.draft = prev.draft || {};
   render();
 }
 function goHome(){
   ui.flash = null;
   ui.modal = null;
   ui.inlineError = '';
+  resetNav();
   if (!user) return openLogin();
   ui.screen = { name:'home' };
   render();
@@ -1539,6 +1574,7 @@ function openLogin(){
   ui.modal = null;
   ui.inlineError = '';
   ui.draft = {};
+  resetNav();
   applyRemember();
   ui.screen = { name:'login' };
   render();
@@ -1863,7 +1899,8 @@ function onClick(e){
   const code = btn.dataset.code;
   if (act==='dismiss') { ui.flash=null; render(); return; }
   if (act==='dismissSms') { if (ui.sms) ui.sms.show=false; render(); return; }
-  if (act==='back' || act==='home') return goHome();
+  if (act==='back') return goBack();
+  if (act==='home') return goHome();
   if (act==='openProfile') { if (!user) return; ui.modal={ type:'profile' }; ui.inlineError=''; render(); return; }
   if (act==='logout') { user=null; ui.flash=null; ui.modal=null; return openLogin(); }
   if (act==='toggleRemember') { ui.remember=!ui.remember; render(); return; }
