@@ -460,6 +460,8 @@ const VISITS = [
 ];
 const DECOCT_QC = ['已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包'];
 function canDecoctQc(rx){ return !!(rx && DECOCT_QC.includes(rx.status) && rx.theoryVolume); }
+const FORMULA_QC = ['已配药','复核不通过','已复核'];
+function canFormulaQc(rx){ return !!(rx && FORMULA_QC.includes(rx.status) && theoryWeight(rx)>0); }
 
 const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false, sms:null };
 let db = null, user = null, visited = new Set();
@@ -1232,7 +1234,7 @@ function viewFormulaQc(){
   const status = !ui.btOn ? '蓝牙未开启' : (ui.btScale ? '已连接 '+ui.btScale.name : '蓝牙已开，未连接电子秤');
   const head = '<p class="'+(linked?'okbox':'warnbox')+'">'+esc(status)+'</p>';
   const right = '<button type="button" class="iconbtn" data-act="openBt" aria-label="蓝牙">'+icon('scale')+'</button>';
-  if (!rx) return shell({ title:'配方抽检', back:true, right, body: head+'<p class="lead">先打开蓝牙并连接电子秤，再扫描处方。称重后填写实际药味，系统按 −2%～+2% 判断总药量。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="qc-formula">扫描处方</button>' });
+  if (!rx) return shell({ title:'配方抽检', back:true, right, body: head+'<p class="lead">先打开蓝牙并连接电子秤。只抽检已完成配药、尚未浸泡或打包的处方：已配药、复核不通过、已复核。总药量标准 −2%～+2%，药味数需与处方一致。合格则保存；不合格需选择重新调配或补药。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="qc-formula">扫描处方</button>' });
   const theory = theoryWeight(rx);
   return shell({ title:'配方抽检', back:true, right, body: head+slip(rx)+herbList(rx.herbs)+'<p class="lead">理论总重 '+theory+' g · 药味 '+rx.herbs.length+' 味</p><p class="lead">称重样例</p>'+seg('bias', ui.draft.bias||'ok', [{value:'ok',label:'合格样'},{value:'bad',label:'偏差样',tone:'bad'}])+field('actualWeight','实际重量', ui.draft.actualWeight||'', '克')+field('actualFlavors','实际药味', ui.draft.actualFlavors||'', '味')+errHtml(), foot:'<button type="button" class="btn ghost" data-act="weigh" '+(linked?'':'disabled')+'>称重</button><button type="button" class="btn primary" data-act="saveFormula">完成</button>' });
 }
@@ -1280,7 +1282,7 @@ function scanItems(ctx){
     todoItems().forEach(t => { if (t.tab===step) ids[t.id] = true; });
     list = list.filter(r => ids[r.id]);
   }
-  if (ctx==='qc-formula') list = list.filter(r => r.status!=='待配药' && theoryWeight(r)>0);
+  if (ctx==='qc-formula') list = list.filter(canFormulaQc);
   if (ctx==='qc-decoct') list = list.filter(canDecoctQc);
   if (ctx==='dispense-rx') list.sort((a,b) => (a.status==='待配药'?0:1) - (b.status==='待配药'?0:1));
   return list.map(r => ({ code:r.id, title:r.patient+' · '+r.type, sub:r.status+' · '+r.id, group:'处方' }));
@@ -1730,7 +1732,7 @@ function pickQc(code, kind){
     if (!canDecoctQc(rx)) { ui.inlineError='煎药抽检只针对已完成煎煮、尚未发药的处方'; ui.screen={name:screen, rxId:null}; render(); return; }
     ui.draft.actualVolume = String(rx.theoryVolume); ui.draft.qualified='yes'; ui.draft.forcePass='';
   } else {
-    if (rx.status==='待配药' || !theoryWeight(rx)) { ui.inlineError='请先完成配药，并确保有理论总重'; ui.screen={name:screen, rxId:null}; render(); return; }
+    if (!canFormulaQc(rx)) { ui.inlineError='配方抽检只针对已完成配药、尚未浸泡或打包的处方'; ui.screen={name:screen, rxId:null}; render(); return; }
     ui.draft.actualWeight=''; ui.draft.actualFlavors=String(rx.herbs.length); ui.draft.bias='ok';
   }
   ui.focusId = rx.id; ui.inlineError=''; ui.screen={name:screen, rxId:rx.id}; render();
