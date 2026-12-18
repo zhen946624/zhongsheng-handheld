@@ -369,10 +369,13 @@
   .cal-grid button.today:not(.on) { color: #007AFF; font-weight: 600; }
   .btn.danger { background: var(--danger); color: #fff; }
   .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
-  .content { padding: 0 16px 16px; }
+  .scroll { display: flex; flex-direction: column; overflow: hidden; }
+  .statusbar, .topbar, .foot { flex: none; }
+  .content { flex: 1 1 auto; min-height: 0; padding: 0 16px 16px; overflow-x: hidden; overflow-y: auto; }
+  .content::-webkit-scrollbar { width: 0; height: 0; }
   .content > .fn-group:first-child { margin-top: 0; }
   .content > .fn-group:first-child > .sec { margin-top: 4px; }
-  .foot { gap: 10px; padding: 12px 16px 28px; background: linear-gradient(180deg, rgba(242,242,247,0), rgba(242,242,247,.96) 24%); }
+  .foot { position: static; gap: 10px; padding: 12px 16px 28px; background: linear-gradient(180deg, rgba(242,242,247,0), rgba(242,242,247,.96) 24%); }
   .btn { height: 50px; border-radius: 12px; font-weight: 600; letter-spacing: 0; }
   .btn.ghost { background: #E5E5EA; border-color: transparent; color: #007AFF; }
   .foot .btn, .content .btn, .sheet-foot .btn, .sheet-list > .btn { width: 100%; }
@@ -1161,8 +1164,9 @@ function viewQueue(){
 }
 function viewDispense(){
   const rx = currentRx();
-  const body = (rx?rxInfo(rx):'')+'<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
-  return shell({ title:'配药扫描', back:true, body });
+  const body = (rx?rxInfo(rx):'')+'<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml();
+  const foot = '<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
+  return shell({ title:'配药扫描', back:true, body, foot });
 }
 function viewDup(){
   const rx = currentRx();
