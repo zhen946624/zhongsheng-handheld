@@ -235,6 +235,7 @@
   .kv { display: grid; gap: 8px; }
   .kv div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
   .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; text-align: right; }
   .time { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--gold-line); }
   .time li { margin: 0 0 12px; }
   .time div { display: flex; justify-content: space-between; gap: 8px; }
@@ -312,8 +313,18 @@
   }
   .statusbar .sys { display: flex; align-items: center; gap: 6px; }
   .statusbar .sys svg { display: block; }
-  .topbar { background: rgba(242,242,247,.82); backdrop-filter: saturate(180%) blur(20px); }
-  .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .topbar {
+    display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(72px, 1fr);
+    background: rgba(242,242,247,.82); backdrop-filter: saturate(180%) blur(20px);
+  }
+  .topbar > :first-child { justify-self: start; }
+  .topbar > :last-child { justify-self: end; min-width: 0; }
+  .topbar h1 { justify-self: center; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .topbar .nav-user {
+    display: block; max-width: 96px; height: 40px; line-height: 40px; padding: 0 8px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; text-align: right;
+  }
+  .btn.danger { background: var(--danger); color: #fff; }
   .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
   .content { padding: 8px 16px 16px; }
   .foot { gap: 10px; padding: 12px 16px 28px; background: linear-gradient(180deg, rgba(242,242,247,0), rgba(242,242,247,.96) 24%); }
@@ -454,6 +465,10 @@ function findRx(code){ return db.rxs.find(r => r.id===code); }
 function findBucket(code){ return db.buckets.find(b => b.id===code || b.rfid===code); }
 function findMachine(code){ return db.machines.find(m => m.id===code); }
 function currentRx(){ return db.rxs.find(r => r.id===ui.screen.rxId) || null; }
+function permText(u){
+  if (!u) return '';
+  return u.perms.includes('all') ? '全部工序' : u.perms.filter(p=>p!=='query').map(p=>PERM_NAME[p]||p).join('、');
+}
 function allow(perm){
   if (!user) return false;
   if (!perm) return true;
@@ -899,10 +914,10 @@ function viewHome(){
     }).join('')+'</div>';
     return '<div class="fn-group"><h2 class="sec">'+g+'</h2>'+cards+'</div>';
   }).join('');
-  const perms = user.perms.includes('all') ? '全部工序' : user.perms.filter(p=>p!=='query').map(p=>PERM_NAME[p]||p).join('、');
+  const perms = permText(user);
   return shell({
     title:'主页', back:false,
-    right:'<button type="button" class="textbtn" data-act="logout">退出</button>',
+    right:'<button type="button" class="textbtn nav-user" data-act="openProfile">'+esc(user.name)+'</button>',
     body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
   });
 }
@@ -1136,6 +1151,15 @@ function scanItems(ctx){
 function renderModal(){
   const m = ui.modal;
   if (!m) return '';
+  if (m.type==='profile') {
+    const rows = [
+      ['姓名', user.name],
+      ['岗位', user.role],
+      ['账号', user.no],
+      ['权限', permText(user)]
+    ].map(pair => '<div><dt>'+esc(pair[0])+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('');
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>个人信息</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><div class="sheet-list"><dl class="kv">'+rows+'</dl></div><div class="sheet-foot"><button type="button" class="btn danger" data-act="logout">退出</button></div></div></div>';
+  }
   if (m.type==='settings') {
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>地址设置</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><div class="sheet-list"><label class="field"><span>服务器地址</span><input data-field="host" value="'+esc(ui.draft.host||'')+'" autocomplete="off"></label><label class="field"><span>端口</span><input data-field="port" value="'+esc(ui.draft.port||'')+'" autocomplete="off"></label><label class="field"><span>机构名称</span><input data-field="org" value="'+esc(ui.draft.org||'')+'" autocomplete="off"></label>'+errHtml()+'</div><div class="sheet-foot"><button type="button" class="btn primary" data-act="saveSettings">保存</button></div></div></div>';
   }
@@ -1577,6 +1601,7 @@ function onClick(e){
     return;
   }
   if (act==='back' || act==='home') return goHome();
+  if (act==='openProfile') { if (!user) return; ui.modal={ type:'profile' }; ui.inlineError=''; render(); return; }
   if (act==='logout') { user=null; ui.flash=null; ui.modal=null; return openLogin(); }
   if (act==='toggleRemember') { ui.remember=!ui.remember; render(); return; }
   if (act==='openForgot') { ui.inlineError=''; ui.draft.password=''; ui.draft.password2=''; ui.screen={ name:'forgot', step:'account' }; render(); return; }
