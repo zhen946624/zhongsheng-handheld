@@ -495,10 +495,12 @@ function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMon
 function queueDay(){ return ui.queueDate || todayKey(); }
 function idDay(rx){ const m=String(rx&&rx.id||'').match(/CF(\d{4})(\d{2})(\d{2})/); return m ? m[1]+'-'+m[2]+'-'+m[3] : ''; }
 function dayText(key){ const p=String(key||'').split('-'); return p.length<3 ? '' : (Number(p[1])+'月'+Number(p[2])+'日'); }
-function dispenseOnDay(rx, day){
+const DATED_QUEUE = { openDispense:1, openSoakQuery:1, openSpecial:1 };
+const DATED_STEPS = { dispense:1, review:1, soak:1, pre:1, decoct:1, after:1, second:1, end:1, conc:1, settle:1, paste:1 };
+function queueItemOnDay(rx, day){
+  if (!rx) return false;
   const p = plan(rx);
-  const open = !!(p && p.kind==='go' && (p.screen==='dispense' || p.screen==='review'));
-  if (open) return day===todayKey();
+  if (p && p.kind!=='info') return day===todayKey();
   return idDay(rx)===day;
 }
 function dayPickHtml(){
@@ -1129,7 +1131,7 @@ function viewQueue(){
   }[card] || { title:'待办', act:'home', label:'返回主页' };
   const tabs = roleTabs(card);
   let mine = todoItems().filter(t => t.card===card && tabs.some(tab => tab.id===t.tab));
-  if (card==='openDispense') mine = mine.filter(t => dispenseOnDay(findRx(t.id), queueDay()));
+  if (DATED_QUEUE[card]) mine = mine.filter(t => queueItemOnDay(findRx(t.id), queueDay()));
   let tab = ui.screen.tab;
   if (!tabs.some(t => t.id===tab)) {
     tab = card==='openPackShip'
@@ -1141,13 +1143,13 @@ function viewQueue(){
     const n = mine.filter(x => x.tab===t.id).length;
     return '<button type="button" data-act="queueTab" data-tab="'+t.id+'" class="'+(t.id===tab?'on':'')+'">'+esc(t.label)+'<em>'+n+'</em></button>';
   }).join('')+'</div>';
-  const empty = card==='openDispense' ? dayText(queueDay())+'没有待办。' : '这个工序暂无待办。';
+  const empty = DATED_QUEUE[card] ? dayText(queueDay())+'没有待办。' : '这个工序暂无待办。';
   const list = shown.length ? shown.map(todoRow).join('') : '<p class="lead">'+esc(empty)+'</p>';
   const cur = tabs.find(t => t.id===tab) || { btn:meta.label, act:meta.act };
   const stepAttr = cur.act==='openStepScan' ? ' data-step="'+esc(cur.id)+'"' : '';
   let foot = '<button type="button" class="btn primary" data-act="'+cur.act+'"'+stepAttr+'>'+esc(cur.btn)+'</button>';
   if (cur.id==='soak') foot += '<button type="button" class="btn ghost" data-act="openSoakQuery">浸泡查询</button>';
-  return shell({ title:queueTitle(card), back:true, right: card==='openDispense' ? dayPickHtml() : '', body:bar+list, foot });
+  return shell({ title:queueTitle(card), back:true, right: DATED_QUEUE[card] ? dayPickHtml() : '', body:bar+list, foot });
 }
 function viewDispense(){
   const body = '<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
@@ -1342,7 +1344,7 @@ function scanItems(ctx){
     const ids = {};
     todoItems().forEach(t => { if (t.tab===step) ids[t.id] = true; });
     list = list.filter(r => ids[r.id]);
-    if (step==='dispense' || step==='review') list = list.filter(r => dispenseOnDay(r, queueDay()));
+    if (DATED_STEPS[step]) list = list.filter(r => queueItemOnDay(r, queueDay()));
   }
   if (ctx==='qc-formula') list = list.filter(canFormulaQc);
   if (ctx==='qc-decoct') list = list.filter(canDecoctQc);
