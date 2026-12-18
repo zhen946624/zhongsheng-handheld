@@ -34,11 +34,11 @@
   button, input { font-family: inherit; }
   button { cursor: pointer; appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
-  .desk { min-height: 100vh; display: grid; grid-template-columns: 1fr 360px; }
+  .desk { min-height: 100vh; display: grid; grid-template-columns: 360px 1fr; }
   aside {
     padding: 28px 22px 40px;
     background: #1C1714;
-    border-left: 1px solid rgba(196, 164, 106, .18);
+    border-right: 1px solid rgba(196, 164, 106, .18);
     overflow: auto;
     max-height: 100vh;
   }
@@ -284,7 +284,7 @@
   .manual-scan input { flex: 1; height: 40px; border: 1px solid var(--line); background: transparent; padding: 0 10px; color: var(--ink); }
   .shot figcaption { color: var(--muted); font-size: 12px; }
   .shot-frame { height: 120px; display: grid; place-items: center; background: #E5E5EA; color: var(--moss); font-family: var(--sans); border-radius: 12px; }
-  aside { background: rgba(255,255,255,.92); color: var(--ink); border-left: 1px solid rgba(60,60,67,.12); border-right: 0; }
+  aside { background: rgba(255,255,255,.92); color: var(--ink); border-right: 1px solid rgba(60,60,67,.12); border-left: 0; }
   aside h1, .flow-block h2, .meta-now b { letter-spacing: -0.02em; }
   .aside-kicker { color: #007AFF; letter-spacing: .18em; }
   .aside-lead, .flow-block p, .meta-now span, .fine { color: #636366; }
@@ -372,11 +372,11 @@
 </head>
 <body>
 <div class="desk">
+  <aside id="aside"></aside>
   <main class="stage">
     <div class="device"><div class="viewport" id="viewport"></div></div>
     <p class="stage-note">扫码枪在原型中用名单选择代替，工序规则与手持手册一致。</p>
   </main>
-  <aside id="aside"></aside>
 </div>
 <script>
 'use strict';
