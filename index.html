@@ -304,19 +304,21 @@
   }
   .viewport { border-radius: 42px; background: #F2F2F7; }
   .viewport::before {
-    content: ""; position: absolute; z-index: 6; pointer-events: none;
+    content: ""; position: absolute; z-index: 8; pointer-events: none;
     top: 11px; left: 50%; width: 118px; height: 34px; transform: translateX(-50%);
     background: #000; border-radius: 20px;
   }
   .statusbar {
-    position: relative; z-index: 7; height: 54px; padding: 0 22px; margin: 0;
+    position: sticky; top: 0; z-index: 6; height: 54px; padding: 0 22px; margin: 0;
     align-items: center; color: #000; letter-spacing: 0; font-size: 16px; font-weight: 600;
+    background: #F2F2F7;
   }
   .statusbar .sys { display: flex; align-items: center; gap: 6px; }
   .statusbar .sys svg { display: block; }
   .topbar {
+    position: sticky; top: 54px; z-index: 6;
     display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(72px, 1fr);
-    background: rgba(242,242,247,.82); backdrop-filter: saturate(180%) blur(20px);
+    background: rgba(242,242,247,.94); backdrop-filter: saturate(180%) blur(20px);
   }
   .topbar > :first-child { justify-self: start; }
   .topbar > :last-child { justify-self: end; min-width: 0; }
