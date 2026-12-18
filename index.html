@@ -136,10 +136,6 @@
     position: absolute; right: 16px; bottom: 16px; z-index: 5;
     height: 36px; padding: 0 12px; border: 1px solid rgba(70,48,28,.3); background: var(--card); color: var(--ink); font-size: 13px;
   }
-  .who { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
-  .who strong { display: block; font-family: var(--serif); font-size: 20px; }
-  .who span, .who em { color: var(--muted); font-style: normal; font-size: 12px; }
-  .who em { text-align: right; max-width: 46%; line-height: 1.5; }
   .conn { margin: 0 0 12px; color: var(--gold); font-size: 12px; }
   .scan-hero {
     width: 100%; text-align: left; padding: 22px 16px 16px; color: var(--ink);
@@ -917,11 +913,10 @@ function viewHome(){
     }).join('')+'</div>';
     return '<div class="fn-group"><h2 class="sec">'+g+'</h2>'+cards+'</div>';
   }).join('');
-  const perms = permText(user);
   return shell({
     title:'主页', back:false,
     right:'<button type="button" class="textbtn nav-user" data-act="openProfile"><span>'+esc(user.name)+'</span>'+icon('down')+'</button>',
-    body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
+    body:'<p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
   });
 }
 function viewQueue(){
