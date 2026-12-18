@@ -1456,7 +1456,7 @@ function renderDesk(){
   const reset = ui.resetArm
     ? '<div class="desk-actions"><button type="button" data-act="resetDo">确认恢复</button><button type="button" data-act="resetCancel">取消</button></div>'
     : '<div class="desk-actions"><button type="button" data-act="resetAsk">恢复初始数据</button></div>';
-  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">各工序从首页卡片进入；抽检不合格会回到重煎、浓缩、重新调配或补药。</p>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
+  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药中心手持PDA</h1><p class="aside-lead">各工序从首页卡片进入；抽检不合格会回到重煎、浓缩、重新调配或补药。</p>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
 }
 function updateLive(){
   document.querySelectorAll('[data-live]').forEach(el => {
