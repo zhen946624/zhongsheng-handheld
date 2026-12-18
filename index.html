@@ -39,7 +39,8 @@
     padding: 28px 22px 40px;
     background: #1C1714;
     border-right: 1px solid rgba(196, 164, 106, .18);
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     max-height: 100vh;
   }
   aside h1 { font-family: var(--serif); font-size: 28px; font-weight: 700; margin: 0 0 6px; letter-spacing: .08em; }
@@ -80,8 +81,8 @@
     box-shadow: 0 24px 70px rgba(0,0,0,.45);
   }
   .viewport { height: 100%; border-radius: 26px; overflow: hidden; position: relative; background: var(--paper); color: var(--ink); }
-  .scroll { height: 100%; overflow: auto; }
-  .scroll::-webkit-scrollbar { width: 6px; }
+  .scroll { height: 100%; overflow-x: hidden; overflow-y: auto; }
+  .scroll::-webkit-scrollbar { width: 6px; height: 0; }
   .scroll::-webkit-scrollbar-thumb { background: rgba(80,50,30,.28); border-radius: 99px; }
   .statusbar, .topbar { display: flex; align-items: center; justify-content: space-between; }
   .statusbar { padding: 10px 16px 0; font-size: 12px; color: var(--muted); letter-spacing: .08em; }
@@ -160,8 +161,8 @@
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
   .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
-  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0 -2px; }
-  .tabs::-webkit-scrollbar { display: none; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; height: 0; }
   .tabs button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: #E5E5EA; color: #1C1C1E; font-size: 13px; font-weight: 500; }
   .tabs button em { font-style: normal; margin-left: 4px; color: #8E8E93; }
   .tabs button.on { background: #007AFF; color: #fff; }
@@ -271,17 +272,18 @@
   .bar span { display: block; height: 100%; background: var(--moss); }
   .bucket b, .machine-row b, .picked b { display: block; font-family: var(--serif); }
   .overlay { position: absolute; inset: 0; background: rgba(28,18,12,.46); z-index: 20; display: flex; align-items: flex-end; }
-  .sheet { width: 100%; max-height: 78%; background: #FBF6EE; color: var(--ink); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; }
+  .sheet { width: 100%; max-height: 78%; background: #FBF6EE; color: var(--ink); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
   .sheet header, .sheet-foot { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
   .sheet header strong { font-family: var(--serif); font-size: 18px; }
-  .sheet-list { overflow: auto; padding: 0 8px 12px; }
+  .sheet-list { overflow-x: hidden; overflow-y: auto; padding: 0 8px 12px; min-width: 0; }
   .scan-row { width: 100%; text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); background: transparent; color: inherit; }
   .scan-row b { display: block; }
   .scan-row small { color: var(--muted); }
   .group-label { margin: 10px 8px 0; color: var(--gold); font-size: 12px; letter-spacing: .14em; }
   .sheet-tip { color: var(--muted); font-size: 12px; line-height: 1.6; padding: 0 16px; }
   .manual-scan { display: flex; gap: 8px; padding: 0 16px 16px; }
-  .manual-scan input { flex: 1; height: 40px; border: 1px solid var(--line); background: transparent; padding: 0 10px; color: var(--ink); }
+  .manual-scan { min-width: 0; }
+  .manual-scan input { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--line); background: transparent; padding: 0 10px; color: var(--ink); }
   .shot figcaption { color: var(--muted); font-size: 12px; }
   .shot-frame { height: 120px; display: grid; place-items: center; background: #E5E5EA; color: var(--moss); font-family: var(--sans); border-radius: 12px; }
   aside { background: rgba(255,255,255,.92); color: var(--ink); border-right: 1px solid rgba(60,60,67,.12); border-left: 0; }
@@ -359,7 +361,7 @@
   }
   .overlay { background: rgba(0,0,0,.4); }
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
-  .scan-row { background: #fff; border: none; border-radius: 12px; margin: 6px 8px; }
+  .scan-row { display: block; width: auto; background: #fff; border: none; border-radius: 12px; margin: 6px 0; }
   .sheet header strong { font-weight: 600; letter-spacing: -0.02em; }
   .sheet-close { color: #007AFF; font-size: 16px; font-weight: 400; padding: 6px 2px; }
   .settings-fab { border: none; border-radius: 999px; background: rgba(255,255,255,.92); color: #007AFF; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
