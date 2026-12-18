@@ -396,6 +396,7 @@
   .fn { min-height: 96px; }
   .altbtn { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; font-family: var(--sans); background: #F2F2F7; }
   .mini-seal { border-radius: 999px; font-family: var(--sans); background: #F2F2F7; }
+  .slip .note.special { color: #FF7A00; font-size: 13px; font-weight: 600; }
   .mini-seal.bad, .tag.pre, .danger-text, .err, .chip.on { color: var(--danger); }
   .chip.on { border-color: var(--danger); }
   .seg { background: #E5E5EA; border: none; border-radius: 9px; padding: 2px; }
@@ -922,8 +923,15 @@ function openPhotoPicker(){
 function bowl(){
   return '<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 28h64c-2 16-14 26-32 26S10 44 8 28z"/><path d="M18 28c2-8 8-14 14-16M40 10c6 2 12 8 16 18"/><path d="M30 8c2 4 2 6 0 8M44 6c2 5 1 7-1 9"/></svg>';
 }
+function hasSpecial(rx){
+  if (!rx) return false;
+  if (rx.type==='膏方代煎' || rx.needConcentrate || rx.forceConcentrate || rx.forcePre || rx.forceAfter || rx.secondMinutes>0) return true;
+  if ((rx.herbs||[]).some(h => h.tag)) return true;
+  return /先煎|后下|另包|浓缩|沉淀|收膏|二煎/.test(rx.note||'');
+}
 function slip(rx){
-  return '<article class="slip"><div class="slip-kicker"><span>处方笺</span><span>'+esc(rx.type)+'</span></div><div class="slip-top"><div><strong>'+esc(rx.patient)+'</strong> <small>'+esc(rx.gender)+' · '+rx.age+'岁</small></div><em class="mini-seal '+toneOf(rx.status)+'">'+esc(rx.status)+'</em></div><p class="slip-src">'+esc(rx.hospital)+' · '+esc(rx.dept)+' · '+esc(rx.doctor)+'</p><p class="diag">'+esc(rx.diagnosis)+'</p><div class="slip-meta"><span>'+rx.doses+(rx.doseUnit||'剂')+'</span><span>'+esc(rx.usage)+'</span></div><p class="rxid">'+esc(rx.id)+'</p>'+(rx.note?'<p class="note">'+esc(rx.note)+'</p>':'')+'</article>';
+  const note = rx.note ? '<p class="note'+(hasSpecial(rx)?' special':'')+'">'+esc(rx.note)+'</p>' : '';
+  return '<article class="slip"><div class="slip-kicker"><span>处方笺</span><span>'+esc(rx.type)+'</span></div><div class="slip-top"><div><strong>'+esc(rx.patient)+'</strong> <small>'+esc(rx.gender)+' · '+rx.age+'岁</small></div><em class="mini-seal '+toneOf(rx.status)+'">'+esc(rx.status)+'</em></div><p class="slip-src">'+esc(rx.hospital)+' · '+esc(rx.dept)+' · '+esc(rx.doctor)+'</p><p class="diag">'+esc(rx.diagnosis)+'</p><div class="slip-meta"><span>'+rx.doses+(rx.doseUnit||'剂')+'</span><span>'+esc(rx.usage)+'</span></div><p class="rxid">'+esc(rx.id)+'</p>'+note+'</article>';
 }
 function herbList(herbs){
   if (!herbs || !herbs.length) return '<p class="lead">饮片明细未录入。</p>';
