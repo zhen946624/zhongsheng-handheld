@@ -49,8 +49,8 @@
   .meta-now { margin: 16px 0; padding-top: 12px; border-top: 1px solid rgba(243,235,221,.12); }
   .meta-now b { display: block; font-family: var(--serif); font-size: 16px; font-weight: 600; }
   .meta-now span, .fine { color: #B7A894; font-size: 12px; line-height: 1.6; }
-  .pipe { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .pipe li { font-size: 12px; padding: 4px 8px; border: 1px solid rgba(243,235,221,.16); color: #B7A894; }
+  .pipe { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pipe li { display: inline-flex; align-items: center; justify-content: center; height: 26px; margin: 0; padding: 0 8px; font-size: 12px; line-height: 1; white-space: nowrap; border: 1px solid rgba(243,235,221,.16); color: #B7A894; }
   .pipe li.now { background: var(--cinnabar); color: #FFF8F2; border-color: var(--cinnabar); }
   .pipe li.done { color: #E4D3BC; border-color: rgba(196,164,106,.45); }
   .pipe li.skip, .pipe li.na { opacity: .4; }
@@ -751,7 +751,7 @@ function stepStates(rx){
   const ci = cur==='done' ? flow.length : Math.max(0, flow.indexOf(cur));
   return flow.map((key, index) => {
     const app = applicability(rx, key);
-    let state = 'todo';
+    let state = 'wait';
     if (app==='no') state = index < ci ? 'skip' : 'na';
     else if (key==='pre' && !rx.didPre && index < ci) state = 'skip';
     else if (key==='after' && !rx.didAfter && index < ci) state = 'skip';
