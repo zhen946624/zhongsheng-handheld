@@ -472,7 +472,37 @@ function allow(perm){
   if (perm==='soakQuery') return user.perms.includes('soak') || user.perms.includes('decoct') || user.perms.includes('endDecoct');
   return user.perms.includes(perm);
 }
-function allowSpecial(){ return allow('preDecoct') || allow('afterAdd'); }
+function roleTabs(card){
+  return (QUEUE_TABS[card] || []).filter(t => t.id==='settle' ? allow('paste') : (!t.perm || allow(t.perm)));
+}
+function allowSpecial(){ return roleTabs('openSpecial').length>0; }
+function queueTitle(card){
+  const ids = roleTabs(card).map(t => t.id);
+  if (card==='openDispense') return ids.length===1 && ids[0]==='review' ? '复核扫描' : '配药扫描';
+  if (card==='openPackShip') return ids.length===1 ? (ids[0]==='pack' ? '打包' : '发药') : '打包发药';
+  if (card==='openSoakQuery') return '浸泡查询';
+  if (card==='openSpecial') {
+    if (ids.length===1) return ids[0]==='end' ? '结束煎煮' : roleTabs(card)[0].label;
+    if (ids.every(id => id==='decoct' || id==='second')) return '煎煮';
+    if (ids.every(id => id==='settle' || id==='paste')) return '收膏';
+    return '先煎后下';
+  }
+  return '待办';
+}
+function cardFace(item){
+  const ids = roleTabs(item.act).map(t => t.id);
+  if (item.act==='openDispense' && ids.length===1 && ids[0]==='review') return { name:'复核扫描', desc:'扫描待复核处方' };
+  if (item.act==='openPackShip' && ids.length===1) return ids[0]==='pack' ? { name:'打包', desc:'待打包处方' } : { name:'发药', desc:'待发药处方' };
+  if (item.act==='openSpecial') {
+    if (ids.length===1) {
+      const tab = roleTabs(item.act)[0];
+      return { name: tab.id==='end' ? '结束煎煮' : tab.label, desc: tab.btn };
+    }
+    if (ids.every(id => id==='decoct' || id==='second')) return { name:'煎煮', desc:'煎煮与二煎' };
+    if (ids.every(id => id==='settle' || id==='paste')) return { name:'收膏', desc:'沉淀与收膏' };
+  }
+  return { name:item.name, desc:item.desc };
+}
 function noPerm(perm){ return '当前工号没有「'+(PERM_NAME[perm]||perm)+'」权限'; }
 function hasTag(rx, tag){ return (rx.herbs||[]).some(h => h.tag===tag); }
 function needPre(rx){ return hasTag(rx,'先煎') || (rx.forcePre && !rx.didPre); }
@@ -949,12 +979,18 @@ function viewHome(){
   ];
   const queued = { openDispense:1, openSpecial:1, openSoakQuery:1, openPackShip:1 };
   const grid = groups.map(([g, items]) => {
-    const cards = '<div class="fn-grid">'+items.map(item => {
-      const ok = item.perm==='special' ? allowSpecial() : item.perm==='packShip' ? (allow('pack')||allow('ship')) : allow(item.perm);
-      const n = todos.filter(t => t.card===item.act).length;
-      const badge = queued[item.act] ? '<b class="fn-count'+(n?'':' is-zero')+'">'+n+'</b>' : '';
-      const act = ok ? (queued[item.act] ? 'openQueue' : item.act) : 'locked';
-      return '<button type="button" class="fn'+(ok?'':' is-lock')+'" data-act="'+act+'" data-card="'+esc(item.act)+'" data-need="'+esc(item.name)+'"><span class="fn-main"><span>'+icon(item.icon)+'</span><strong>'+esc(item.name)+'</strong><em>'+(ok?esc(item.desc):'无权限')+'</em></span>'+badge+'</button>';
+    const shown = items.filter(item => {
+      if (item.act==='openSoakQuery') return allow('soakQuery');
+      return queued[item.act] ? roleTabs(item.act).length>0 : allow(item.perm);
+    });
+    if (!shown.length) return '';
+    const cards = '<div class="fn-grid">'+shown.map(item => {
+      const face = cardFace(item);
+      const mineTabs = roleTabs(item.act);
+      const n = todos.filter(t => t.card===item.act && mineTabs.some(tab => tab.id===t.tab)).length;
+      const badge = queued[item.act] && mineTabs.length ? '<b class="fn-count'+(n?'':' is-zero')+'">'+n+'</b>' : '';
+      const act = queued[item.act] && mineTabs.length ? 'openQueue' : item.act;
+      return '<button type="button" class="fn" data-act="'+act+'" data-card="'+esc(item.act)+'" data-need="'+esc(face.name)+'"><span class="fn-main"><span>'+icon(item.icon)+'</span><strong>'+esc(face.name)+'</strong><em>'+esc(face.desc)+'</em></span>'+badge+'</button>';
     }).join('')+'</div>';
     return '<div class="fn-group"><h2 class="sec">'+g+'</h2>'+cards+'</div>';
   }).join('');
@@ -972,8 +1008,8 @@ function viewQueue(){
     openSoakQuery:{ title:'浸泡查询', act:'openSoakQuery', label:'浸泡查询' },
     openPackShip:{ title:'打包发药', act:'openPackShip', label:'打包发药' }
   }[card] || { title:'待办', act:'home', label:'返回主页' };
-  const tabs = QUEUE_TABS[card] || [];
-  const mine = todoItems().filter(t => t.card===card);
+  const tabs = roleTabs(card);
+  const mine = todoItems().filter(t => t.card===card && tabs.some(tab => tab.id===t.tab));
   let tab = ui.screen.tab;
   if (!tabs.some(t => t.id===tab)) {
     tab = card==='openPackShip'
@@ -990,7 +1026,7 @@ function viewQueue(){
   const stepAttr = cur.act==='openStepScan' ? ' data-step="'+esc(cur.id)+'"' : '';
   let foot = '<button type="button" class="btn primary" data-act="'+cur.act+'"'+stepAttr+'>'+esc(cur.btn)+'</button>';
   if (cur.id==='soak') foot += '<button type="button" class="btn ghost" data-act="openSoakQuery">浸泡查询</button>';
-  return shell({ title:meta.title, back:true, body:bar+list, foot });
+  return shell({ title:queueTitle(card), back:true, body:bar+list, foot });
 }
 function viewDispense(){
   const body = '<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
