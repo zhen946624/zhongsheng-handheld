@@ -238,7 +238,8 @@
   .time b { font-family: var(--serif); }
   .time span, .time p { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
   .camera {
-    height: 220px; margin: 12px 0; display: grid; place-items: center; align-content: center; gap: 8px;
+    width: 100%; height: 220px; margin: 12px 0; display: grid; place-items: center; align-content: center; gap: 8px;
+    position: relative; overflow: hidden; padding: 0;
     background:
       linear-gradient(#8E2F2B,#8E2F2B) left 10px top 10px / 18px 1.5px no-repeat,
       linear-gradient(#8E2F2B,#8E2F2B) left 10px top 10px / 1.5px 18px no-repeat,
@@ -251,7 +252,12 @@
       #EFE4D2;
     color: var(--muted); font-size: 13px;
   }
-  .camera.is-shot { background-color: #E7F0EA; color: var(--moss); }
+  .camera.is-shot { background: #1C1C1E; color: #fff; gap: 0; }
+  .camera img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .camera.is-shot span {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px;
+    background: linear-gradient(transparent, rgba(0,0,0,.55)); color: #fff; font-size: 12px;
+  }
   .camera svg { width: 72px; height: 72px; }
   .result-hero { text-align: center; padding: 12px 0 6px; }
   .big-seal {
@@ -355,7 +361,7 @@
   .seg button.on { background: #fff; color: #1C1C1E; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
   .seg button.on.bad { background: #FF3B30; color: #fff; }
   .camera { background: #E5E5EA; border-radius: 16px; }
-  .camera.is-shot { background: #E8F8EE; }
+  .camera.is-shot { background: #1C1C1E; }
   .warnbox { background: #FFF6E5; }
   .okbox { background: #E8F8EE; }
   .flash {
@@ -745,6 +751,34 @@ function icon(name){
   };
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[name]||'')+'</svg>';
 }
+function cameraBox(emptyLabel, shotLabel){
+  if (ui.draft.shot && ui.draft.photo) {
+    return '<button type="button" class="camera is-shot" data-act="pickPhoto"><img alt="" src="'+ui.draft.photo+'"><span>'+esc(shotLabel)+'</span></button>';
+  }
+  return '<button type="button" class="camera" data-act="pickPhoto">'+bowl()+'<span>'+esc(emptyLabel)+'</span></button>';
+}
+function openPhotoPicker(){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+  document.body.appendChild(input);
+  input.addEventListener('cancel', function(){ input.remove(); });
+  input.addEventListener('change', function(){
+    const file = input.files && input.files[0];
+    input.remove();
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      ui.draft.shot = true;
+      ui.draft.photo = reader.result;
+      ui.inlineError = '';
+      render();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.click();
+}
 function bowl(){
   return '<svg viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 28h64c-2 16-14 26-32 26S10 44 8 28z"/><path d="M18 28c2-8 8-14 14-16M40 10c6 2 12 8 16 18"/><path d="M30 8c2 4 2 6 0 8M44 6c2 5 1 7-1 9"/></svg>';
 }
@@ -958,13 +992,13 @@ function viewDup(){
 function viewReview(){
   const rx = currentRx();
   const shot = !!ui.draft.shot;
-  let foot = '<button type="button" class="btn primary" data-act="shoot">拍摄留底</button>';
+  let foot = '<button type="button" class="btn primary" data-act="pickPhoto">拍摄留底</button>';
   let extra = '';
   if (shot) {
     extra = ui.draft.reviewBranch==='fail' ? '<p class="lead">选择不通过原因。</p><div class="chips">'+['数量不符','饮片不符','规格不符','漏配'].map(r => '<button type="button" class="chip'+(ui.draft.failReason===r?' on':'')+'" data-act="seg" data-field="failReason" data-value="'+r+'">'+r+'</button>').join('')+'</div>' : '';
-    foot = '<button type="button" class="btn primary" data-act="reviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button>'+(ui.draft.reviewBranch==='fail'?'<button type="button" class="btn primary" data-act="reviewSubmitFail">提交不通过</button>':'')+'<button type="button" class="btn ghost" data-act="reshoot">重拍</button>';
+    foot = '<button type="button" class="btn primary" data-act="reviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button>'+(ui.draft.reviewBranch==='fail'?'<button type="button" class="btn primary" data-act="reviewSubmitFail">提交不通过</button>':'')+'<button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
   }
-  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: slip(rx)+herbList(rx.herbs)+'<div class="camera'+(shot?' is-shot':'')+'">'+bowl()+'<span>'+(shot?'已拍摄留底':'对准已配药品拍摄')+'</span></div>'+extra+errHtml(), foot });
+  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: slip(rx)+herbList(rx.herbs)+cameraBox('对准已配药品拍摄','已拍摄留底')+extra+errHtml(), foot });
 }
 function viewBind(){
   const rx = currentRx();
@@ -1072,8 +1106,8 @@ function viewPack(){
   const rx = currentRx();
   const special = hasTag(rx,'另包');
   const shot = !!ui.draft.shot;
-  const photo = special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>'+herbList(rx.herbs.filter(h=>h.tag==='另包'))+'<div class="camera'+(shot?' is-shot':'')+'">'+bowl()+'<span>'+(shot?'另包已拍摄':'拍摄另包药品')+'</span></div>' : herbList(rx.herbs);
-  const foot = (special && !shot ? '<button type="button" class="btn primary" data-act="shoot">拍摄另包留底</button>' : '<button type="button" class="btn primary" data-act="confirmPack">确认打包并打印</button>');
+  const photo = special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>'+herbList(rx.herbs.filter(h=>h.tag==='另包'))+cameraBox('拍摄另包药品','另包已拍摄') : herbList(rx.herbs);
+  const foot = (special && !shot ? '<button type="button" class="btn primary" data-act="pickPhoto">拍摄另包留底</button>' : '<button type="button" class="btn primary" data-act="confirmPack">确认打包并打印</button>');
   return shell({ title:'打包', back:true, body: slip(rx)+photo+'<p class="lead">完成后自动发送标签打印任务，共 '+rx.doses+' 份。</p>'+errHtml(), foot });
 }
 function viewShip(){
@@ -1665,8 +1699,7 @@ function onClick(e){
     log(rx, '配药', ui.draft.empName||'配药员', '确认重复配药，未改变状态');
     return showResult({ title:'已记录确认', sub:'处方状态保持不变', seal:'注', rxId:rx.id });
   }
-  if (act==='shoot') { ui.draft.shot=true; ui.inlineError=''; render(); return; }
-  if (act==='reshoot') { ui.draft.shot=false; ui.draft.reviewBranch=''; render(); return; }
+  if (act==='pickPhoto' || act==='shoot' || act==='reshoot') { openPhotoPicker(); return; }
   if (act==='reviewFail') { ui.draft.reviewBranch='fail'; render(); return; }
   if (act==='reviewPass' || act==='reviewSubmitFail') {
     const rx = currentRx();
