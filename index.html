@@ -146,8 +146,11 @@
   .tabs button em { font-style: normal; margin-left: 4px; color: #8E8E93; }
   .tabs button.on { background: #007AFF; color: #fff; }
   .tabs button.on em { color: rgba(255,255,255,.85); }
-  .todo { display: flex; gap: 8px; align-items: stretch; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .todo-main { flex: 1; text-align: left; padding: 0; }
+  .todo {
+    display: flex; gap: 8px; align-items: center; margin: 8px 0; padding: 12px 14px;
+    background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .todo-main { flex: 1; min-width: 0; text-align: left; padding: 0; background: transparent; }
   .todo-main b { display: block; font-size: 15px; }
   .todo-main small { color: var(--muted); }
   .todo-main em, .altbtn { font-style: normal; color: var(--cinnabar); font-family: var(--serif); }
@@ -335,8 +338,7 @@
   }
   .slip:before { display: none; }
   .fn { min-height: 96px; }
-  .todo { border-bottom-color: rgba(60,60,67,.12); }
-  .altbtn { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; font-family: var(--sans); }
+  .altbtn { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; font-family: var(--sans); background: #F2F2F7; }
   .mini-seal { border-radius: 999px; font-family: var(--sans); background: #F2F2F7; }
   .mini-seal.bad, .tag.pre, .danger-text, .err, .chip.on { color: var(--danger); }
   .chip.on { border-color: var(--danger); }
