@@ -418,6 +418,21 @@
     padding: 0; border-radius: 0; font-size: 16px; line-height: 1;
   }
   .overlay { background: rgba(0,0,0,.4); }
+  .overlay.center { align-items: center; justify-content: center; padding: 28px; }
+  .dialog {
+    width: 100%; max-width: 320px; background: #fff; color: #1C1C1E;
+    border-radius: 14px; padding: 20px 16px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
+  }
+  .dialog h3 { margin: 0 0 8px; text-align: center; font-size: 17px; font-weight: 600; }
+  .dialog > p { margin: 0; text-align: center; color: #636366; font-size: 15px; line-height: 1.45; }
+  .dialog .field { margin: 14px 0 0; }
+  .dialog textarea {
+    width: 100%; min-height: 88px; border: 0; border-radius: 10px; background: #F2F2F7;
+    padding: 12px; font-size: 16px; color: #1C1C1E; resize: none;
+  }
+  .dialog .err { margin: 8px 0 0; }
+  .dialog-acts { display: flex; gap: 10px; margin-top: 16px; }
+  .dialog-acts .btn { flex: 1; }
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
   .scan-row { display: block; width: 100%; box-sizing: border-box; background: #fff; border: none; border-radius: 12px; margin: 6px 0; }
   .sheet header strong { font-weight: 600; letter-spacing: -0.02em; }
@@ -1176,12 +1191,10 @@ function viewReview(){
   const rx = currentRx();
   const shot = !!ui.draft.shot;
   let foot = '<button type="button" class="btn primary" data-act="pickPhoto">拍摄留底</button>';
-  let extra = '';
   if (shot) {
-    extra = ui.draft.reviewBranch==='fail' ? '<p class="lead">选择不通过原因。</p><div class="chips">'+['数量不符','饮片不符','规格不符','漏配'].map(r => '<button type="button" class="chip'+(ui.draft.failReason===r?' on':'')+'" data-act="seg" data-field="failReason" data-value="'+r+'">'+r+'</button>').join('')+'</div>' : '';
-    foot = '<button type="button" class="btn primary" data-act="reviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button>'+(ui.draft.reviewBranch==='fail'?'<button type="button" class="btn primary" data-act="reviewSubmitFail">提交不通过</button>':'')+'<button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
+    foot = '<button type="button" class="btn primary" data-act="reviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button><button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
   }
-  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: rxInfo(rx)+cameraBox('对准已配药品拍摄','已拍摄留底')+extra+errHtml(), foot });
+  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: rxInfo(rx)+cameraBox('对准已配药品拍摄','已拍摄留底')+errHtml(), foot });
 }
 function viewBind(){
   const rx = currentRx();
@@ -1393,6 +1406,9 @@ function renderModal(){
     const tip = m.context==='login' ? '<p class="sheet-tip">走完全程可登录主管沈知衡。换岗位即可看到权限交接。</p>' : (stepMeta ? '<p class="sheet-tip">只列出「'+esc(stepMeta.label)+'」这一工序的处方。</p>' : '');
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>'+esc(stepMeta?stepMeta.btn:'扫描')+'</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header>'+tip+'<div class="sheet-list" id="scanList">'+rows+'</div>'+errHtml()+'<div class="manual-scan"><input data-scan-input data-enter="scan" placeholder="手动输入条码" autocomplete="off"><button type="button" class="btn ghost" data-act="manualScan">确认</button></div></div></div>';
   }
+  if (m.type==='reviewFail') {
+    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>复核不通过</h3><p>当前处方需要重新配方。</p><label class="field"><span>不通过原因</span><textarea data-field="failReason" rows="3" placeholder="请输入原因">'+esc(ui.draft.failReason||'')+'</textarea></label>'+(ui.inlineError?'<p class="err">'+esc(ui.inlineError)+'</p>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="reviewSubmitFail">确定</button></div></div></div>';
+  }
   if (m.type==='choice') {
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>煎煮已结束</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">代煎可以浓缩，也可以直接打包。本方未强制浓缩。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="chooseConc" data-id="'+esc(m.rxId)+'">开始浓缩</button><button type="button" class="btn ghost" data-act="choosePack" data-id="'+esc(m.rxId)+'">直接打包</button></div></div></div>';
   }
@@ -1546,7 +1562,7 @@ function openDispense(pendingId){
 }
 function openReview(rx){
   ui.focusId = rx.id;
-  ui.draft = { shot:false, reviewBranch:'', failReason:'数量不符' };
+  ui.draft = { shot:false, failReason:'' };
   ui.screen = { name:'review', rxId:rx.id };
   ui.inlineError = '';
   render();
@@ -1826,7 +1842,7 @@ function onClick(e){
   if (!btn) return;
   const act = btn.dataset.act;
   if (act==='closeModal') {
-    if (btn.classList.contains('overlay') && e.target.closest('.sheet')) return;
+    if (btn.classList.contains('overlay') && e.target.closest('.sheet, .dialog')) return;
     ui.modal=null; ui.inlineError=''; render(); return;
   }
   ui.flash = null;
@@ -1912,16 +1928,32 @@ function onClick(e){
     return showResult({ title:'已记录确认', sub:'处方状态保持不变', seal:'注', rxId:rx.id });
   }
   if (act==='pickPhoto' || act==='shoot' || act==='reshoot') { openPhotoPicker(); return; }
-  if (act==='reviewFail') { ui.draft.reviewBranch='fail'; render(); return; }
+  if (act==='reviewFail') {
+    if (!ui.draft.shot) { ui.inlineError='请先拍照留底'; render(); return; }
+    ui.draft.failReason = '';
+    ui.inlineError = '';
+    ui.modal = { type:'reviewFail' };
+    render();
+    return;
+  }
   if (act==='reviewPass' || act==='reviewSubmitFail') {
     const rx = currentRx();
     if (!ui.draft.shot) { ui.inlineError='请先拍照留底'; render(); return; }
     const pass = act==='reviewPass';
-    rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption: pass?'复核通过':('不通过 · '+(ui.draft.failReason||'数量不符')) });
-    if (pass) { rx.status='已复核'; log(rx,'复核',user.name,'复核通过'); }
-    else { rx.status='复核不通过'; log(rx,'复核',user.name,'不通过 · '+(ui.draft.failReason||'数量不符')); }
+    if (!pass) {
+      const reason = String(ui.draft.failReason||'').trim();
+      if (!reason) { ui.inlineError='请填写不通过原因'; ui.modal={ type:'reviewFail' }; render(); return; }
+      rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'不通过 · '+reason });
+      rewindToDispense(rx);
+      log(rx,'复核',user.name,'不通过 · '+reason+'，需重新配方');
+      mark('review');
+      ui.modal = null;
+      return showResult({ title:'复核不通过', sub:'当前处方需要重新配方。', seal:'驳', rxId:rx.id });
+    }
+    rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'复核通过' });
+    rx.status='已复核'; log(rx,'复核',user.name,'复核通过');
     mark('review');
-    return showResult({ title: pass?'复核完成':'复核不通过', sub: pass?nextHint(rx):'可重新扫描该处方，再次复核。', seal: pass?'核':'驳', rxId:rx.id });
+    return showResult({ title:'复核完成', sub: nextHint(rx), seal:'核', rxId:rx.id });
   }
   if (act==='confirmBind') {
     const rx = currentRx(); const b = db.buckets.find(x => x.id===ui.draft.bucketId);
