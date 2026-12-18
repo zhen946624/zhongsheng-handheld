@@ -190,6 +190,12 @@
     height: 46px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 0 12px;
     color: var(--ink); font-size: 16px;
   }
+  .field-box { position: relative; display: block; }
+  .field-box input { width: 100%; padding-right: 52px; }
+  .field-box em {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-style: normal; color: #8E8E93; font-size: 15px; pointer-events: none;
+  }
   .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { flex: 1; height: 40px; background: transparent; color: var(--muted); }
   .seg button.on { background: var(--ink); color: var(--paper); }
@@ -809,7 +815,9 @@ function shell(o){
   return '<div class="statusbar"><span data-live="clock">'+clock()+'</span>'+iosStatus()+'</div><header class="topbar">'+(o.back?'<button type="button" class="iconbtn" data-act="back" aria-label="返回">'+icon('chev')+'</button>':'<span class="sp"></span>')+'<h1>'+esc(o.title)+'</h1>'+(o.right||'<span class="sp"></span>')+'</header><div class="content">'+o.body+'</div>'+(o.foot?'<div class="foot">'+o.foot+'</div>':'');
 }
 function field(name, label, value, unit){
-  return '<label class="field"><span>'+esc(label)+'</span><input data-field="'+esc(name)+'" value="'+esc(value)+'" inputmode="decimal" autocomplete="off">'+(unit?'<em>'+esc(unit)+'</em>':'')+'</label>';
+  const input = '<input data-field="'+esc(name)+'" value="'+esc(value)+'" inputmode="decimal" autocomplete="off">';
+  const box = unit ? '<span class="field-box">'+input+'<em>'+esc(unit)+'</em></span>' : input;
+  return '<label class="field"><span>'+esc(label)+'</span>'+box+'</label>';
 }
 function seg(name, value, options){
   return '<div class="seg">'+options.map(o => '<button type="button" data-act="seg" data-field="'+esc(name)+'" data-value="'+esc(o.value)+'" class="'+(value===o.value?'on ':'')+(o.tone||'')+'">'+esc(o.label)+'</button>').join('')+'</div>';
