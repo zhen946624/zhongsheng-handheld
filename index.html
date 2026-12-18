@@ -458,7 +458,8 @@ const VISITS = [
   ['paste','收膏'],['pack','打包'],['ship','发药'],['decoctQc','煎药抽检'],['formulaQc','配方抽检'],
   ['patrol','机器巡检'],['query','处方查询']
 ];
-const LIQUID = ['煎煮中','已后下','二煎中','已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包','已发药'];
+const DECOCT_QC = ['已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包'];
+function canDecoctQc(rx){ return !!(rx && DECOCT_QC.includes(rx.status) && rx.theoryVolume); }
 
 const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false, sms:null };
 let db = null, user = null, visited = new Set();
@@ -1220,7 +1221,7 @@ function viewShip(){
 }
 function viewDecoctQc(){
   const rx = currentRx();
-  if (!rx) return shell({ title:'煎药抽检', back:true, body:'<p class="lead">检查药液量是否合格，标准 −2%～+2%。选择合格则保存；不合格需选择浓缩或重煎。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="qc-decoct">扫描处方</button>' });
+  if (!rx) return shell({ title:'煎药抽检', back:true, body:'<p class="lead">只抽检已完成煎煮、尚未发药的处方：已结束煎煮、浓缩中、已结束浓缩、沉淀中、已结束沉淀、已收膏、已打包。标准 −2%～+2%。合格则保存；不合格需选择浓缩或重煎。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="qc-decoct">扫描处方</button>' });
   const actual = parseFloat(ui.draft.actualVolume);
   const dev = rx.theoryVolume && actual ? ((actual-rx.theoryVolume)/rx.theoryVolume*100) : null;
   return shell({ title:'煎药抽检', back:true, body: slip(rx)+'<p class="lead">理论药液量 '+rx.theoryVolume+' ml。'+(dev===null?'':('当前偏差 '+dev.toFixed(1)+'%。'))+'</p>'+field('actualVolume','实际药液量', ui.draft.actualVolume||'', 'ml')+'<p class="lead">是否合格</p>'+seg('qualified', ui.draft.qualified||'yes', [{value:'yes',label:'合格'},{value:'no',label:'不合格',tone:'bad'}])+errHtml(), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="qc-decoct">重扫处方</button><button type="button" class="btn primary" data-act="saveDecoctQc">保存</button>' });
@@ -1280,7 +1281,7 @@ function scanItems(ctx){
     list = list.filter(r => ids[r.id]);
   }
   if (ctx==='qc-formula') list = list.filter(r => r.status!=='待配药' && theoryWeight(r)>0);
-  if (ctx==='qc-decoct') list = list.filter(r => LIQUID.includes(r.status) && r.theoryVolume);
+  if (ctx==='qc-decoct') list = list.filter(canDecoctQc);
   if (ctx==='dispense-rx') list.sort((a,b) => (a.status==='待配药'?0:1) - (b.status==='待配药'?0:1));
   return list.map(r => ({ code:r.id, title:r.patient+' · '+r.type, sub:r.status+' · '+r.id, group:'处方' }));
 }
@@ -1726,7 +1727,7 @@ function pickQc(code, kind){
   const screen = kind==='decoct' ? 'decoctQc' : 'formulaQc';
   if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:screen, rxId:null}; render(); return; }
   if (kind==='decoct') {
-    if (!LIQUID.includes(rx.status) || !rx.theoryVolume) { ui.inlineError='该处方还没有可抽检的药液'; ui.screen={name:screen, rxId:null}; render(); return; }
+    if (!canDecoctQc(rx)) { ui.inlineError='煎药抽检只针对已完成煎煮、尚未发药的处方'; ui.screen={name:screen, rxId:null}; render(); return; }
     ui.draft.actualVolume = String(rx.theoryVolume); ui.draft.qualified='yes'; ui.draft.forcePass='';
   } else {
     if (rx.status==='待配药' || !theoryWeight(rx)) { ui.inlineError='请先完成配药，并确保有理论总重'; ui.screen={name:screen, rxId:null}; render(); return; }
