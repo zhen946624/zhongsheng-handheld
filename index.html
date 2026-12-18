@@ -136,22 +136,6 @@
     position: absolute; right: 16px; bottom: 16px; z-index: 5;
     height: 36px; padding: 0 12px; border: 1px solid rgba(70,48,28,.3); background: var(--card); color: var(--ink); font-size: 13px;
   }
-  .scan-hero {
-    width: 100%; text-align: left; padding: 22px 16px 16px; color: var(--ink);
-    border: 1px solid rgba(142,47,43,.35);
-    background:
-      linear-gradient(#8E2F2B,#8E2F2B) left 8px top 8px / 16px 1.5px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) left 8px top 8px / 1.5px 16px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) right 8px top 8px / 16px 1.5px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) right 8px top 8px / 1.5px 16px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) left 8px bottom 8px / 16px 1.5px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) left 8px bottom 8px / 1.5px 16px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) right 8px bottom 8px / 16px 1.5px no-repeat,
-      linear-gradient(#8E2F2B,#8E2F2B) right 8px bottom 8px / 1.5px 16px no-repeat,
-      var(--card);
-  }
-  .scan-hero b { display: block; font-family: var(--serif); font-size: 22px; font-weight: 700; margin: 6px 0; }
-  .scan-hero em, .scan-hero small { font-style: normal; color: var(--muted); font-size: 12px; line-height: 1.6; }
   .sec { font-family: var(--serif); font-size: 15px; margin: 20px 0 8px; display: flex; justify-content: space-between; align-items: center; }
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
@@ -346,11 +330,10 @@
     background: #007AFF; color: #fff; font-family: var(--sans);
   }
   .big-seal { border-radius: 50%; width: 72px; height: 72px; font-size: 28px; }
-  .scan-hero, .slip, .fn, .picked, .warnbox, .okbox, .kv, .label, .shot, .bucket, .machine-row, .field input {
+  .slip, .fn, .picked, .warnbox, .okbox, .kv, .label, .shot, .bucket, .machine-row, .field input {
     border: none; border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
   }
   .slip:before { display: none; }
-  .scan-hero { background: #fff; }
   .fn { min-height: 96px; }
   .todo { border-bottom-color: rgba(60,60,67,.12); }
   .altbtn { color: #007AFF; border-color: rgba(0,122,255,.35); border-radius: 10px; font-family: var(--sans); }
@@ -951,7 +934,7 @@ function viewHome(){
   return shell({
     title:'主页', back:false,
     right:'<button type="button" class="textbtn nav-user" data-act="openProfile"><span>'+esc(user.name)+'</span>'+icon('down')+'</button>',
-    body:'<button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
+    body:grid
   });
 }
 function viewQueue(){
@@ -1245,7 +1228,7 @@ function renderDesk(){
   const reset = ui.resetArm
     ? '<div class="desk-actions"><button type="button" data-act="resetDo">确认恢复</button><button type="button" data-act="resetCancel">取消</button></div>'
     : '<div class="desk-actions"><button type="button" data-act="resetAsk">恢复初始数据</button></div>';
-  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。主页扫描按处方状态进入下一页；抽检不合格会回到重煎、浓缩、重新调配或补药。</p>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
+  document.getElementById('aside').innerHTML = '<p class="aside-kicker">仲圣</p><h1>煎药手持</h1><p class="aside-lead">按《新版煎药配方系统手持操作手册（通用版）》做成的移动端原型。各工序从首页卡片进入；抽检不合格会回到重煎、浓缩、重新调配或补药。</p>'+accounts+'<div class="meta-now"><span>'+(user?esc(user.name)+' · '+esc(user.role):'未登录')+'</span><b>'+esc(META[ui.screen.name]||ui.screen.name)+'</b></div>'+pipe+'<div class="flow-block"><h2>已走通 '+passed+' / '+VISITS.length+'</h2>'+cover+'</div>'+flows+reset;
 }
 function updateLive(){
   document.querySelectorAll('[data-live]').forEach(el => {
