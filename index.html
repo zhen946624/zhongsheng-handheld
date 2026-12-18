@@ -481,7 +481,7 @@ const FLOW = {
   '代配': ['dispense','review','pack','ship'],
   '自煎': ['dispense','review','pack','ship'],
   '膏方自煎': ['dispense','review','pack','ship'],
-  '膏方代配': ['dispense','review']
+  '膏方代配': ['dispense','review','pack','ship']
 };
 const STEP_LABEL = {
   dispense:'配药', review:'复核', bind:'绑桶', soak:'浸泡', pre:'先煎', decoct:'煎煮', after:'后下',
@@ -654,12 +654,11 @@ function toneOf(status){
 function plan(rx){
   const t = rx.type, s = rx.status;
   const decoctFlow = t==='代煎' || t==='膏方代煎';
-  const shortPack = t==='代配' || t==='自煎' || t==='膏方自煎';
+  const shortPack = t==='代配' || t==='自煎' || t==='膏方自煎' || t==='膏方代配';
   const go = (perm, screen, label, extra) => ({ kind:'go', perm, screen, label, ...(extra||{}) });
   if (s==='待配药') return go('dispense','dispense','配药');
   if (s==='已配药' || s==='复核不通过') return go('review','review', s==='复核不通过'?'重新复核':'复核');
   if (s==='已复核') {
-    if (t==='膏方代配') return { kind:'info', text:'膏方代配已在复核后结束，可在处方查询中查看记录。' };
     if (shortPack) return go('pack','pack','打包');
     if (decoctFlow) return go('soak','soak','开始浸泡');
   }
@@ -721,13 +720,17 @@ function applicability(rx, key){
   return 'yes';
 }
 function cursorKey(rx){
-  if (rx.status==='已发药' || (rx.status==='已复核' && rx.type==='膏方代配')) return 'done';
+  if (rx.status==='已发药') return 'done';
   const p = plan(rx);
   if (p.kind==='info') return 'done';
   if (p.kind==='wait') return p.waitKey==='soak' ? 'soak' : p.waitKey==='second' ? 'second' : 'decoct';
   if (p.kind==='choice') return 'conc';
   const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', pre:'pre', decoct:'decoct', second:'second', end:'end', concStart:'conc', concEnd:'conc', settle:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
   return map[p.screen] || 'dispense';
+}
+function flowLine(type){
+  const names = { pre:'先煎（有则做）', after:'后下（有则做）', second:'二煎（有时间则做）', conc:'浓缩（可选）', pack:'打包打印' };
+  return (FLOW[type]||[]).map(key => names[key] || STEP_LABEL[key]).join(' → ');
 }
 function stepStates(rx){
   const flow = FLOW[rx.type] || FLOW['代煎'];
@@ -773,7 +776,7 @@ function buildDb(){
       herbs:[{name:'黄芪',amount:'30g'},{name:'当归',amount:'6g'}] }),
     makeRx({ id:'CF20261215004', patient:'赵伯年', age:71, diagnosis:'肝肾不足', type:'膏方代煎', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', usage:'每日一匙，温水冲服', decoctMinutes:50, secondMinutes:30, theoryVolume:500, phone:'139****4410', address:'杭州市拱墅区大关路 66 号', note:'含先煎。结束煎煮后自动沉淀，再收膏。',
       herbs:[{name:'熟地黄',amount:'20g'},{name:'山茱萸',amount:'12g'},{name:'山药',amount:'15g'},{name:'茯苓',amount:'12g'},{name:'牡丹皮',amount:'9g'},{name:'龟甲',amount:'15g',tag:'先煎'},{name:'陈皮',amount:'6g'}] }),
-    makeRx({ id:'CF20261215005', patient:'吴桂芳', gender:'女', age:63, diagnosis:'精血不足', type:'膏方代配', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', usage:'成品交患者，每日一匙', deliver:'自取', phone:'135****2290', note:'膏方代配在复核后结束',
+    makeRx({ id:'CF20261215005', patient:'吴桂芳', gender:'女', age:63, diagnosis:'精血不足', type:'膏方代配', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', usage:'成品交患者，每日一匙', deliver:'自取', phone:'135****2290', note:'复核通过后打包发药',
       herbs:[{name:'阿胶',amount:'120g'},{name:'核桃仁',amount:'30g'},{name:'黑芝麻',amount:'30g'},{name:'冰糖',amount:'20g'}] }),
     makeRx({ id:'CF20261215006', patient:'郑小禾', age:19, diagnosis:'少阳不和', type:'自煎', dept:'内科', doctor:'叶含章', doses:3, deliver:'自取', phone:'131****6702', usage:'患者自煎，一日一剂', note:'复核通过后即可打包',
       herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'姜半夏',amount:'9g'},{name:'党参',amount:'9g'},{name:'甘草',amount:'6g'},{name:'生姜',amount:'6g'},{name:'大枣',amount:'12g'}] }),
@@ -1434,10 +1437,9 @@ function renderDesk(){
   const rx = ui.focusId ? findRx(ui.focusId) : null;
   const pipe = rx ? '<div class="meta-now"><span>当前处方</span><b>'+esc(rx.patient)+' · '+esc(rx.type)+'</b><span>'+esc(rx.id)+' · '+esc(rx.status)+'</span><ol class="pipe">'+stepStates(rx).map(s => '<li class="'+s.state+'">'+esc(s.label)+'</li>').join('')+'</ol></div>' : '<div class="meta-now"><b>尚未选中处方</b><span>从手机里扫描或点开待办后，这里会标出工序走到哪一步。</span></div>';
   const flows = [
-    ['代煎','配药 → 复核 → 浸泡 → 先煎（有则做）→ 煎煮 → 后下（有则做）→ 二煎（有时间则做）→ 结束 → 浓缩（可选）→ 打包打印 → 发药'],
-    ['代配 / 自煎 / 膏方自煎','配药 → 复核 → 打包打印 → 发药。自煎与膏方自煎在复核后即可打包。'],
-    ['膏方代煎','同代煎至结束煎煮，然后自动沉淀 → 结束沉淀 → 收膏 → 打包 → 发药。'],
-    ['膏方代配','配药 → 复核，即结束。']
+    ['代煎', flowLine('代煎')],
+    ['膏方代煎', flowLine('膏方代煎')],
+    ['代配 / 自煎 / 膏方自煎 / 膏方代配', flowLine('代配')]
   ].map(([t,d]) => '<div class="flow-block"><h2>'+t+'</h2><p>'+d+'</p></div>').join('');
   const accounts = '<div class="flow-block"><h2>演示账号</h2><p>初始密码均为 123456。重置后以新密码为准。忘记密码时填写绑定手机号，验证码发到该号码。在登录页点姓名可填入账号。</p><ul class="acc-list">'+employees.map(e => '<li><button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+' · '+esc(e.no)+' · '+esc(e.phone)+'</span></button></li>').join('')+'</ul></div>';
   const passed = VISITS.filter(([id]) => visited.has(id)).length;
@@ -1605,7 +1607,7 @@ function openPlanned(rx, screen){
 }
 function applyDecision(rx, decision){
   if (!decision) return;
-  if (decision.kind==='info') return flashHome(rx.status==='已发药' || rx.type==='膏方代配' ? 'ok' : 'bad', decision.text);
+  if (decision.kind==='info') return flashHome(rx.status==='已发药' ? 'ok' : 'bad', decision.text);
   if (decision.kind==='wait') {
     const altOk = decision.alt && (!decision.altPerm || allow(decision.altPerm));
     if (decision.perm && !allow(decision.perm)) {
