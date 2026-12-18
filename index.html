@@ -413,19 +413,10 @@ const PERM_NAME = {
 };
 const employees = [
   { no:'YG0001', name:'沈知衡', role:'主管', phone:'13805710001', perms:['all'] },
-  { no:'YG1008', name:'林晚宁', role:'调剂员', phone:'13705711008', perms:['dispense','query'] },
-  { no:'YG1016', name:'苏清和', role:'复核员', phone:'13605711016', perms:['review','query'] },
-  { no:'YG1022', name:'王承泽', role:'浸泡员', phone:'15905711022', perms:['soak','query'] },
-  { no:'YG1030', name:'赵怀瑾', role:'先煎员', phone:'15805711030', perms:['preDecoct','query'] },
-  { no:'YG1038', name:'陈砚秋', role:'煎煮员', phone:'15105711038', perms:['decoct','query'] },
-  { no:'YG1044', name:'周以迟', role:'后下员', phone:'15005711044', perms:['afterAdd','query'] },
-  { no:'YG1051', name:'吴明川', role:'收煎员', phone:'18705711051', perms:['endDecoct','query'] },
-  { no:'YG1060', name:'郑若浓', role:'浓缩员', phone:'18605711060', perms:['concentrate','query'] },
-  { no:'YG1066', name:'何嘉树', role:'收膏员', phone:'13905711066', perms:['paste','query'] },
-  { no:'YG1072', name:'马文锦', role:'包装员', phone:'18805711072', perms:['pack','query'] },
-  { no:'YG1080', name:'钱启年', role:'发药员', phone:'13505711080', perms:['ship','query'] },
-  { no:'YG1090', name:'李衡', role:'质检员', phone:'13305711090', perms:['decoctQc','formulaQc','query'] },
-  { no:'YG1099', name:'孙守正', role:'巡检员', phone:'13105711099', perms:['patrol','query'] }
+  { no:'YG1008', name:'林晚宁', role:'调剂员', phone:'13705711008', perms:['dispense','review','query'] },
+  { no:'YG1038', name:'陈砚秋', role:'煎煮员', phone:'15105711038', perms:['soak','preDecoct','decoct','afterAdd','endDecoct','concentrate','paste','query'] },
+  { no:'YG1080', name:'钱启年', role:'发药员', phone:'13505711080', perms:['pack','ship','query'] },
+  { no:'YG1090', name:'李衡', role:'质检员', phone:'13305711090', perms:['decoctQc','formulaQc','patrol','query'] }
 ];
 employees.forEach(e => { e.password = '123456'; });
 const SCALES = [
@@ -2105,6 +2096,7 @@ function saveAuth(){
   try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
 }
 function applyRemember(){
+  if (auth.remember && !employees.some(e => e.no===auth.remember.account)) auth.remember = null;
   ui.remember = !!(auth.remember && auth.remember.account);
   if (!ui.remember) return;
   ui.draft.account = auth.remember.account;
