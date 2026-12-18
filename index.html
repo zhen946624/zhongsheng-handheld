@@ -504,7 +504,7 @@ const META = {
   login:'二、登录', forgot:'忘记密码', home:'主页', queue:'待办', dispense:'3.1 配药', dup:'3.1 配药', review:'3.2 复核',
   soak:'3.3 开始浸泡', soakQuery:'浸泡查询', pre:'3.4 先煎', special:'3.4 / 3.6 先煎后下',
   decoct:'3.5 开始煎煮', after:'3.6 后下', second:'3.7 二煎', end:'3.8 结束煎煮',
-  concStart:'3.9 开始浓缩', concEnd:'3.10 结束浓缩', settle:'3.11 沉淀', paste:'3.12 收膏',
+  concStart:'3.9 开始浓缩', concEnd:'3.10 结束浓缩', settle:'3.11 沉淀', settleBegin:'3.11 开始沉淀', paste:'3.12 收膏',
   pack:'3.13 打包', ship:'3.14 发药', decoctQc:'3.15 煎药抽检', formulaQc:'3.16 配方抽检',
   patrol:'3.17 机器巡检', query:'3.18 处方查询', bind:'流程 · 绑桶', result:'操作结果'
 };
@@ -640,14 +640,14 @@ function markTimerDone(rx, key){
   t.done = true;
   if (!t.acked) {
     t.acked = true;
-    const name = { soak:'浸泡完成', decoct:'头煎完成', second:'二煎完成' }[key];
+    const name = { soak:'浸泡完成', decoct:'头煎完成', second:'二煎完成', settle:'沉淀完成' }[key];
     if (name) log(rx, name, '系统', '计时已到');
   }
   if (key==='soak' && rx.status==='浸泡中') rx.status = '已浸泡';
 }
 function prepare(){
   db.rxs.forEach(rx => {
-    ['soak','decoct','second'].forEach(key => {
+    ['soak','decoct','second','settle'].forEach(key => {
       const t = rx.timers && rx.timers[key];
       if (!t || t.done) return;
       if (Date.now() >= t.start + t.minutes*60000) markTimerDone(rx, key);
@@ -699,13 +699,14 @@ function plan(rx){
   }
   if (s==='已结束煎煮') {
     if (rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes') return go('concentrate','concStart','开始浓缩');
-    if (t==='膏方代煎') return go(null,'settle','结束沉淀');
+    if (t==='膏方代煎') return go('paste','settleBegin','开始沉淀');
     if (rx.concPath==='no') return go('pack','pack','打包');
     return { kind:'choice' };
   }
   if (s==='浓缩中') return go('concentrate','concEnd','结束浓缩');
-  if (s==='已结束浓缩') return t==='膏方代煎' ? go(null,'settle','结束沉淀') : go('pack','pack','打包');
-  if (s==='沉淀中') return go(null,'settle','结束沉淀');
+  if (s==='已结束浓缩') return t==='膏方代煎' ? go('paste','settleBegin','开始沉淀') : go('pack','pack','打包');
+  if (s==='沉淀中' && rx.timers && rx.timers.settle && !timerDone(rx,'settle')) return { kind:'wait', perm:'paste', waitKey:'settle', label:'沉淀' };
+  if (s==='沉淀中') return go('paste','settle','结束沉淀');
   if (s==='已结束沉淀') return go('paste','paste','收膏');
   if (s==='已收膏') return go('pack','pack','打包');
   if (s==='已打包') return go('ship','ship','发药');
@@ -736,9 +737,14 @@ function cursorKey(rx){
   if (rx.status==='已发药') return 'done';
   const p = plan(rx);
   if (p.kind==='info') return 'done';
-  if (p.kind==='wait') return p.waitKey==='soak' ? 'soak' : p.waitKey==='second' ? 'second' : 'decoct';
+  if (p.kind==='wait') {
+    if (p.waitKey==='soak') return 'soak';
+    if (p.waitKey==='second') return 'second';
+    if (p.waitKey==='settle') return 'settle';
+    return 'decoct';
+  }
   if (p.kind==='choice') return 'conc';
-  const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', pre:'pre', decoct:'decoct', second:'second', end:'end', concStart:'conc', concEnd:'conc', settle:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
+  const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', pre:'pre', decoct:'decoct', second:'second', end:'end', concStart:'conc', concEnd:'conc', settle:'settle', settleBegin:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
   return map[p.screen] || 'dispense';
 }
 function flowLine(type){
@@ -1046,7 +1052,7 @@ function smsHtml(){
   return '<div class="sms-note" role="status"><div class="sms-h"><span>信息 · 刚刚</span><button type="button" data-act="dismissSms" aria-label="关闭">×</button></div><strong>'+esc(s.code)+'</strong><p>【'+esc(db.settings.org)+'】验证码 '+esc(s.code)+'，5 分钟内有效。用于重置'+(emp?' '+esc(emp.name):'')+'的登录密码，请勿泄露。</p></div>';
 }
 function todoModule(p){
-  if (p.kind==='choice' || p.waitKey==='soak' || p.waitKey==='decoct' || p.waitKey==='second') return '煎煮';
+  if (p.kind==='choice' || p.waitKey==='soak' || p.waitKey==='decoct' || p.waitKey==='second' || p.waitKey==='settle') return '煎煮';
   if (p.screen==='dispense' || p.screen==='review' || p.screen==='pack' || p.screen==='ship') return '调剂';
   if (p.perm==='dispense' || p.perm==='review' || p.perm==='pack' || p.perm==='ship') return '调剂';
   return '煎煮';
@@ -1062,9 +1068,10 @@ function todoTab(p){
   if (p.waitKey==='soak') return 'soak';
   if (p.waitKey==='second') return 'second';
   if (p.waitKey==='decoct') return 'decoct';
+  if (p.waitKey==='settle') return 'settle';
   if (p.screen==='concStart' || p.screen==='concEnd') return 'conc';
   if (p.screen==='pre' || (!p.perm && p.altScreen==='pre')) return 'pre';
-  const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', decoct:'decoct', second:'second', end:'end', settle:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
+  const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', decoct:'decoct', second:'second', end:'end', settle:'settle', settleBegin:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
   return map[p.screen] || 'dispense';
 }
 function altTab(p){
@@ -1097,7 +1104,7 @@ const QUEUE_TABS = {
     {id:'second',label:'二煎',btn:'二煎扫描',act:'openStepScan',perm:'decoct'},
     {id:'end',label:'结束',btn:'结束煎煮',act:'openStepScan',perm:'endDecoct'},
     {id:'conc',label:'浓缩',btn:'浓缩扫描',act:'openStepScan',perm:'concentrate'},
-    {id:'settle',label:'沉淀',btn:'结束沉淀',act:'openStepScan'},
+    {id:'settle',label:'沉淀',btn:'沉淀扫描',act:'openStepScan'},
     {id:'paste',label:'收膏',btn:'收膏扫描',act:'openStepScan',perm:'paste'}
   ]
 };
@@ -1330,10 +1337,15 @@ function viewConc(which){
     foot:'<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">保存</button>'
   });
 }
+function viewSettleBegin(){
+  const rx = currentRx();
+  return shell({ title:'开始沉淀', back:true, body: rxInfo(rx)+'<p class="lead">膏方结束煎煮后需要沉淀 40 分钟。确认后开始计时。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSettleBegin">开始沉淀</button>' });
+}
 function viewSettle(){
   const rx = currentRx();
-  const started = rx.timers && rx.timers.settle ? fmt(rx.timers.settle.start) : '刚刚';
-  return shell({ title:'沉淀', back:true, body: rxInfo(rx)+'<div class="okbox"><b>沉淀已开始</b><p>开始时间 '+started+'。确认沉淀完成后结束。</p></div>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSettle">结束沉淀</button>' });
+  const started = rx.timers && rx.timers.settle ? fmt(rx.timers.settle.start) : '';
+  const when = started ? '开始时间 '+started+'。' : '';
+  return shell({ title:'沉淀', back:true, body: rxInfo(rx)+'<div class="okbox"><b>沉淀已开始</b><p>'+when+'确认沉淀完成后结束。</p></div>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSettle">结束沉淀</button>' });
 }
 function viewPaste(){
   const rx = currentRx();
@@ -1395,7 +1407,7 @@ const views = {
   login:viewLogin, forgot:viewForgot, home:viewHome, queue:viewQueue, dispense:viewDispense, dup:viewDup, review:viewReview, bind:viewBind,
   soak:viewSoak, soakQuery:viewSoakQuery, special:viewSpecial, pre:()=>viewHerbAction('pre'), after:()=>viewHerbAction('after'),
   decoct:viewDecoct, second:viewSecond, end:viewEnd, concStart:()=>viewConc('start'), concEnd:()=>viewConc('end'),
-  settle:viewSettle, paste:viewPaste, pack:viewPack, ship:viewShip, decoctQc:viewDecoctQc, formulaQc:viewFormulaQc,
+  settle:viewSettle, settleBegin:viewSettleBegin, paste:viewPaste, pack:viewPack, ship:viewShip, decoctQc:viewDecoctQc, formulaQc:viewFormulaQc,
   patrol:viewPatrol, query:viewQuery, result:viewResult
 };
 
@@ -1632,7 +1644,7 @@ function showResult(o){
   ui.inlineError = '';
   ui.flash = null;
   if (o.rxId) ui.focusId = o.rxId;
-  const finished = { dispense:1, dup:1, review:1, bind:1, soak:1, pre:1, after:1, decoct:1, second:1, end:1, concStart:1, concEnd:1, settle:1, paste:1, pack:1, ship:1, decoctQc:1, formulaQc:1, patrol:1 };
+  const finished = { dispense:1, dup:1, review:1, bind:1, soak:1, pre:1, after:1, decoct:1, second:1, end:1, concStart:1, concEnd:1, settle:1, settleBegin:1, paste:1, pack:1, ship:1, decoctQc:1, formulaQc:1, patrol:1 };
   if (finished[ui.screen.name]) ui.navSkip = true;
   ui.screen = { name:'result', rxId:o.rxId||null };
   render();
@@ -1650,6 +1662,10 @@ function afterVariant(rx){
 function openDispense(pendingId){
   if (!user) { ui.screen={name:'login'}; ui.inlineError='请先登录'; render(); return; }
   if (!allow('dispense')) return flashHome('bad', noPerm('dispense'));
+  if (!pendingId && ui.screen.name==='result') {
+    resetNav();
+    ui.screen = { name:'queue', card:'openDispense', tab:'dispense' };
+  }
   ui.draft = { empNo:user.no, empName:user.name, pendingRx: pendingId||'' };
   ui.inlineError = '';
   if (!pendingId) {
@@ -1681,6 +1697,7 @@ function openEnd(rx){ ui.focusId=rx.id; ui.draft={}; ui.screen={name:'end', rxId
 function openConcStart(rx){ ui.focusId=rx.id; ui.draft={ volumeBefore:String(rx.theoryVolume||400) }; ui.screen={name:'concStart', rxId:rx.id}; ui.inlineError=''; render(); }
 function openConcEnd(rx){ ui.focusId=rx.id; ui.draft={ volumeAfter:String(Math.round((rx.volumeBefore||rx.theoryVolume||400)*0.5)) }; ui.screen={name:'concEnd', rxId:rx.id}; ui.inlineError=''; render(); }
 function openSettle(rx){ ui.focusId=rx.id; ui.screen={name:'settle', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSettleBegin(rx){ ui.focusId=rx.id; ui.screen={name:'settleBegin', rxId:rx.id}; ui.inlineError=''; render(); }
 function openPaste(rx){ ui.focusId=rx.id; ui.screen={name:'paste', rxId:rx.id}; ui.inlineError=''; render(); }
 function openPack(rx){ ui.focusId=rx.id; ui.draft={ shot:false }; ui.screen={name:'pack', rxId:rx.id}; ui.inlineError=''; render(); }
 function openShip(rx){ ui.focusId=rx.id; ui.screen={name:'ship', rxId:rx.id}; ui.inlineError=''; render(); }
@@ -1699,7 +1716,7 @@ function openAfter(rx){
   ui.focusId=rx.id; ui.draft={}; ui.screen={name:'after', rxId:rx.id, variant}; ui.inlineError=''; render();
 }
 function openPlanned(rx, screen){
-  const map = { review:openReview, bind:openBind, soak:openSoak, decoct:openDecoct, second:openSecond, end:openEnd, concStart:openConcStart, concEnd:openConcEnd, settle:openSettle, paste:openPaste, pack:openPack, ship:openShip, pre:openPre, after:openAfter };
+  const map = { review:openReview, bind:openBind, soak:openSoak, decoct:openDecoct, second:openSecond, end:openEnd, concStart:openConcStart, concEnd:openConcEnd, settle:openSettle, settleBegin:openSettleBegin, paste:openPaste, pack:openPack, ship:openShip, pre:openPre, after:openAfter };
   if (screen==='dispense') return openDispense(rx.id);
   if (map[screen]) return map[screen](rx);
 }
@@ -1739,6 +1756,7 @@ function handleHome(code){
 }
 function tryDispense(code){
   const rx = findRx(code);
+  if (ui.screen.name==='dispense' || ui.screen.name==='dup') ui.navSkip = true;
   ui.screen = { name:'dispense', step:'rx', rxId: rx?rx.id:null };
   if (!rx) { ui.inlineError='未找到该处方'; render(); return; }
   ui.focusId = rx.id;
@@ -1908,6 +1926,7 @@ function handleStep(code, step){
   ui.inlineError = '';
   if (step==='pre') return openPre(rx);
   if (step==='after') return openAfter(rx);
+  if (p.kind==='wait' && todoTab(p)===step) return reopen(rx.patient+'的'+p.label+'尚未结束，'+remainText(rx, p.waitKey));
   if (rx.status==='待配药') return openDispense(rx.id);
   if (p.kind==='go' && p.perm && !allow(p.perm) && p.alt && (!p.altPerm || allow(p.altPerm))) return openPlanned(rx, p.altScreen);
   return applyDecision(rx, p);
@@ -1920,11 +1939,11 @@ function handleSpecial(code){
     if (!allow('preDecoct')) return flashHome('bad', noPerm('preDecoct'));
     return openPre(rx);
   }
-  if (rx.status==='煎煮中') {
+  if (rx.status==='煎煮中' || rx.status==='二煎中') {
     if (!allow('afterAdd')) return flashHome('bad', noPerm('afterAdd'));
     return openAfter(rx);
   }
-  flashHome('bad', '当前状态为「'+rx.status+'」。先煎需已浸泡，后下需已开始煎煮。');
+  flashHome('bad', '当前状态为「'+rx.status+'」。先煎需已浸泡，后下需已开始煎煮或二煎。');
 }
 function pickQc(code, kind){
   const rx = findRx(code);
@@ -2120,7 +2139,13 @@ function onClick(e){
     }
     if (!rx.bucketId || !db.buckets.some(b => b.id===rx.bucketId && b.rxId===rx.id)) {
       const free = db.buckets.find(b => !b.rxId);
-      if (free) { free.rxId = rx.id; rx.bucketId = free.id; }
+      if (!free) {
+        ui.inlineError = '没有空闲煎药桶';
+        ui.modal = { type:'soakTime' };
+        render();
+        return;
+      }
+      free.rxId = rx.id; rx.bucketId = free.id;
     }
     rx.soakMinutes = minutes;
     rx.status='浸泡中';
@@ -2247,9 +2272,22 @@ function onClick(e){
     rx.status='已结束浓缩';
     return showResult({ title:'浓缩已结束', sub:'下一工序 · 打包 · 包装岗', seal:'浓', rxId:rx.id });
   }
+  if (act==='askSettleBegin') return openConfirm('开始沉淀', '确认开始沉淀？预计 40 分钟。', 'confirmSettleBegin');
+  if (act==='confirmSettleBegin') {
+    const rx = currentRx();
+    if (!rx || (rx.status!=='已结束煎煮' && rx.status!=='已结束浓缩')) { ui.modal=null; ui.inlineError='当前不能开始沉淀'; render(); return; }
+    rx.status='沉淀中';
+    rx.timers = rx.timers || {};
+    rx.timers.settle = { start:Date.now(), minutes:40, done:false };
+    log(rx,'开始沉淀',user.name,'预计 40 分钟');
+    ui.modal = null;
+    return showResult({ title:'沉淀已开始', sub:'40 分钟后可结束沉淀，再收膏。', seal:'沉', rxId:rx.id });
+  }
   if (act==='askSettle') return openConfirm('结束沉淀', '确认结束沉淀？', 'confirmSettle');
   if (act==='confirmSettle') {
-    const rx = currentRx(); rx.status='已结束沉淀';
+    const rx = currentRx();
+    if (rx.timers && rx.timers.settle && !timerDone(rx,'settle')) { ui.modal=null; ui.inlineError='沉淀尚未结束'; render(); return; }
+    rx.status='已结束沉淀';
     log(rx,'结束沉淀',user.name,'该处方已结束沉淀'); mark('settle');
     return showResult({ title:'该处方已结束沉淀', sub:'下一工序 · 收膏 · 收膏岗', seal:'沉', rxId:rx.id });
   }
@@ -2288,7 +2326,11 @@ function onClick(e){
   if (act==='openSoakQuery') { if (!allow('soakQuery')) return flashHome('bad', noPerm('soakQuery')); mark('soakQuery'); ui.screen={name:'soakQuery'}; render(); return; }
   if (act==='openDecoctQc') { if (!allow('decoctQc')) return flashHome('bad', noPerm('decoctQc')); ui.screen={name:'decoctQc', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='openFormulaQc') { if (!allow('formulaQc')) return flashHome('bad', noPerm('formulaQc')); ui.screen={name:'formulaQc', rxId:null}; ui.inlineError=''; render(); return; }
-  if (act==='openPatrol') { if (!allow('patrol')) return flashHome('bad', noPerm('patrol')); ui.screen={name:'patrol'}; ui.inlineError=''; render(); return; }
+  if (act==='openPatrol') {
+    if (!allow('patrol')) return flashHome('bad', noPerm('patrol'));
+    if (ui.screen.name==='result') resetNav();
+    ui.screen={name:'patrol'}; ui.inlineError=''; render(); return;
+  }
   if (act==='printLabel') return printLabel(id);
   if (act==='openQuery') { if (!allow('query')) return flashHome('bad', noPerm('query')); ui.screen={name:'query', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='goQuery') {
