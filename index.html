@@ -892,17 +892,17 @@ function smsBtnLabel(account){
   return ui.sms && ui.sms.account===account ? '重新获取' : '获取验证码';
 }
 function forgotEmp(){
-  const account = (ui.draft.account||'').trim();
-  if (!account) return null;
-  return employees.find(e => e.no.toLowerCase()===account.toLowerCase()) || null;
+  const phone = (ui.draft.phone||'').replace(/\s/g,'');
+  if (!/^1\d{10}$/.test(phone)) return null;
+  return employees.find(e => e.phone===phone) || null;
 }
 function viewForgot(){
   const emp = forgotEmp();
   const sent = !!(emp && ui.sms && ui.sms.account===emp.no);
   const wait = emp ? smsWaitLeft(emp.no) : 0;
-  const lead = sent ? '验证码已发送至 '+maskPhone(emp.phone)+'，5 分钟内有效。填入验证码并设置新密码。' : '向绑定的原手机号发送验证码，同时设置新密码。';
+  const lead = sent ? '验证码已发送至 '+maskPhone(emp.phone)+'，5 分钟内有效。填入验证码并设置新密码。' : '输入绑定手机号，获取验证码并设置新密码。';
   const btn = '<button type="button" class="codebtn" data-act="sendSms" data-live="smsBtn"'+(wait>0?' disabled':'')+'>'+smsBtnLabel(emp?emp.no:'')+'</button>';
-  const body = '<p class="lead">'+lead+'</p><label class="field"><span>账号</span><input data-field="account" data-enter="forgotSave" value="'+esc(ui.draft.account||'')+'" autocomplete="username" placeholder="员工号"></label>'+smsHtml()+'<div class="code-row"><label class="field"><span>验证码</span><input data-field="code" data-enter="forgotSave" value="'+esc(ui.draft.code||'')+'" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码"></label>'+btn+'</div><label class="field"><span>新密码</span><input data-field="password" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="new-password" placeholder="至少 6 位"></label><label class="field"><span>确认密码</span><input data-field="password2" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password2||'')+'" autocomplete="new-password" placeholder="再次输入新密码"></label>'+errHtml();
+  const body = '<p class="lead">'+lead+'</p><label class="field"><span>手机号</span><input data-field="phone" data-enter="forgotSave" value="'+esc(ui.draft.phone||'')+'" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="绑定的手机号"></label>'+smsHtml()+'<div class="code-row"><label class="field"><span>验证码</span><input data-field="code" data-enter="forgotSave" value="'+esc(ui.draft.code||'')+'" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码"></label>'+btn+'</div><label class="field"><span>新密码</span><input data-field="password" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password||'')+'" autocomplete="new-password" placeholder="至少 6 位"></label><label class="field"><span>确认密码</span><input data-field="password2" data-enter="forgotSave" type="password" value="'+esc(ui.draft.password2||'')+'" autocomplete="new-password" placeholder="再次输入新密码"></label>'+errHtml();
   return shell({ title:'忘记密码', back:true, body, foot:'<button type="button" class="btn primary" data-act="forgotSave">重置密码</button>' });
 }
 function smsHtml(){
@@ -1328,7 +1328,7 @@ function renderDesk(){
     ['膏方代煎','同代煎至结束煎煮，然后自动沉淀 → 结束沉淀 → 收膏 → 打包 → 发药。'],
     ['膏方代配','配药 → 复核，即结束。']
   ].map(([t,d]) => '<div class="flow-block"><h2>'+t+'</h2><p>'+d+'</p></div>').join('');
-  const accounts = '<div class="flow-block"><h2>演示账号</h2><p>初始密码均为 123456。重置后以新密码为准。忘记密码会向该员工绑定的原手机号发送验证码。在登录页点姓名可填入账号。</p><ul class="acc-list">'+employees.map(e => '<li><button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+' · '+esc(e.no)+'</span></button></li>').join('')+'</ul></div>';
+  const accounts = '<div class="flow-block"><h2>演示账号</h2><p>初始密码均为 123456。重置后以新密码为准。忘记密码时填写绑定手机号，验证码发到该号码。在登录页点姓名可填入账号。</p><ul class="acc-list">'+employees.map(e => '<li><button type="button" data-act="fillAccount" data-no="'+esc(e.no)+'"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+' · '+esc(e.no)+' · '+esc(e.phone)+'</span></button></li>').join('')+'</ul></div>';
   const passed = VISITS.filter(([id]) => visited.has(id)).length;
   const cover = '<div class="cover">'+VISITS.map(([id,label]) => '<i class="'+(visited.has(id)?'on':'')+'">'+label+'</i>').join('')+'</div>';
   const reset = ui.resetArm
@@ -1597,24 +1597,27 @@ function submitLogin(){
   ui.screen = { name:'home' };
   render();
 }
+function forgotPhone(){
+  return (ui.draft.phone||'').replace(/\s/g,'');
+}
 function sendSms(){
-  const account = (ui.draft.account||'').trim();
-  if (!account) { ui.inlineError='请输入账号'; render(); return; }
-  const emp = employees.find(e => e.no.toLowerCase()===account.toLowerCase());
-  if (!emp) { ui.inlineError='账号不存在'; render(); return; }
-  if (!emp.phone) { ui.inlineError='该账号未绑定手机号，请联系主管重置'; render(); return; }
+  const phone = forgotPhone();
+  if (!phone) { ui.inlineError='请输入手机号'; render(); return; }
+  if (!/^1\d{10}$/.test(phone)) { ui.inlineError='请输入 11 位手机号'; render(); return; }
+  const emp = employees.find(e => e.phone===phone);
+  if (!emp) { ui.inlineError='该手机号未绑定账号'; render(); return; }
   if (smsWaitLeft(emp.no)>0) return;
-  ui.draft.account = emp.no;
+  ui.draft.phone = phone;
   ui.sms = { account:emp.no, code:String(Math.floor(100000+Math.random()*900000)), sentAt:Date.now(), show:true, tries:0 };
   ui.inlineError = '';
   render();
 }
 function forgotSave(){
-  const account = (ui.draft.account||'').trim();
-  if (!account) { ui.inlineError='请输入账号'; render(); return; }
-  const emp = employees.find(e => e.no.toLowerCase()===account.toLowerCase());
-  if (!emp) { ui.inlineError='账号不存在'; render(); return; }
-  if (!emp.phone) { ui.inlineError='该账号未绑定手机号，请联系主管重置'; render(); return; }
+  const phone = forgotPhone();
+  if (!phone) { ui.inlineError='请输入手机号'; render(); return; }
+  if (!/^1\d{10}$/.test(phone)) { ui.inlineError='请输入 11 位手机号'; render(); return; }
+  const emp = employees.find(e => e.phone===phone);
+  if (!emp) { ui.inlineError='该手机号未绑定账号'; render(); return; }
   const sms = ui.sms;
   const code = (ui.draft.code||'').trim();
   if (!sms || sms.account!==emp.no) { ui.inlineError='请先获取验证码'; render(); return; }
@@ -1632,7 +1635,6 @@ function forgotSave(){
   if (!next || !again) { ui.inlineError='请填写新密码并再次确认'; render(); return; }
   if (next.length<6) { ui.inlineError='密码至少 6 位'; render(); return; }
   if (next!==again) { ui.inlineError='两次输入的密码不一致'; render(); return; }
-  ui.draft.account = emp.no;
   emp.password = next;
   auth.passwords[emp.no] = next;
   if (auth.remember && auth.remember.account===emp.no) auth.remember = null;
@@ -1743,7 +1745,7 @@ function onClick(e){
   if (act==='openProfile') { if (!user) return; ui.modal={ type:'profile' }; ui.inlineError=''; render(); return; }
   if (act==='logout') { user=null; ui.flash=null; ui.modal=null; return openLogin(); }
   if (act==='toggleRemember') { ui.remember=!ui.remember; render(); return; }
-  if (act==='openForgot') { ui.inlineError=''; ui.sms=null; ui.draft.password=''; ui.draft.password2=''; ui.draft.code=''; ui.screen={ name:'forgot' }; render(); return; }
+  if (act==='openForgot') { ui.inlineError=''; ui.sms=null; ui.draft.phone=''; ui.draft.password=''; ui.draft.password2=''; ui.draft.code=''; ui.screen={ name:'forgot' }; render(); return; }
   if (act==='sendSms') return sendSms();
   if (act==='forgotSave') return forgotSave();
   if (act==='fillAccount') {
