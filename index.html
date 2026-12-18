@@ -783,7 +783,8 @@ function buildDb(){
       herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'姜半夏',amount:'9g'},{name:'党参',amount:'9g'},{name:'甘草',amount:'6g'},{name:'生姜',amount:'6g'},{name:'大枣',amount:'12g'}] }),
     makeRx({ id:'CF20261215007', patient:'孙启明', age:58, diagnosis:'气阴两虚', type:'膏方自煎', dept:'治未病中心', doctor:'江晚晴', doses:1, doseUnit:'料', usage:'患者自收，每日一匙', deliver:'自取', phone:'158****7730', note:'含另包，打包前需拍照留底',
       herbs:[{name:'黄精',amount:'15g'},{name:'枸杞子',amount:'12g'},{name:'黄芪',amount:'20g'},{name:'阿胶',amount:'6g',tag:'另包'}] }),
-    makeRx({ id:'CF20261215008', patient:'何远山', age:66, diagnosis:'眩晕', type:'代煎', doctor:'裴景行', status:'已浸泡', forcePre:true, forceAfter:true, herbs:[], bucketId:'BK-08', decoctMinutes:40, secondMinutes:25, theoryVolume:400, phone:'133****0188', address:'杭州市滨江区江南大道 120 号', note:'饮片明细未录入，先煎与后下需手动选择',
+    makeRx({ id:'CF20261215008', patient:'何远山', age:66, diagnosis:'眩晕', type:'代煎', doctor:'裴景行', status:'已浸泡', bucketId:'BK-08', decoctMinutes:40, secondMinutes:25, theoryVolume:400, phone:'133****0188', address:'杭州市滨江区江南大道 120 号', note:'含先煎、后下、二煎',
+      herbs:[{name:'天麻',amount:'10g'},{name:'钩藤',amount:'12g',tag:'后下'},{name:'石决明',amount:'15g',tag:'先煎'},{name:'栀子',amount:'9g'},{name:'黄芩',amount:'9g'},{name:'牛膝',amount:'12g'},{name:'杜仲',amount:'12g'},{name:'益母草',amount:'15g'},{name:'桑寄生',amount:'15g'},{name:'夜交藤',amount:'15g'},{name:'茯神',amount:'12g'}],
       logs:[
         {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-5*H},
         {action:'复核',operator:'苏清和',detail:'复核通过',time:now-4.5*H},
