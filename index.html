@@ -1061,12 +1061,22 @@ function todoTab(p){
   if (p.kind==='choice') return 'conc';
   if (p.waitKey==='soak') return 'soak';
   if (p.waitKey==='second') return 'second';
-  if (p.waitKey==='decoct') return (p.alt==='后下') ? 'after' : 'decoct';
+  if (p.waitKey==='decoct') return 'decoct';
   if (p.screen==='concStart' || p.screen==='concEnd') return 'conc';
   if (p.screen==='pre' || (!p.perm && p.altScreen==='pre')) return 'pre';
-  if (p.alt==='先煎' && p.screen==='decoct') return 'pre';
   const map = { dispense:'dispense', review:'review', bind:'bind', soak:'soak', decoct:'decoct', second:'second', end:'end', settle:'settle', paste:'paste', pack:'pack', ship:'ship', after:'after' };
   return map[p.screen] || 'dispense';
+}
+function altTab(p){
+  if (!p || !p.alt) return '';
+  if (p.altScreen==='pre') return 'pre';
+  if (p.altScreen==='after') return 'after';
+  return '';
+}
+function matchesStep(p, step){
+  if (!p || p.kind==='info') return false;
+  if (todoTab(p)===step) return true;
+  return altTab(p)===step;
 }
 const QUEUE_TABS = {
   openDispense:[
@@ -1108,7 +1118,8 @@ function todoItems(){
       const mainOk = !p.perm || allow(p.perm);
       const altOk = !!(p.alt && (!p.altPerm || allow(p.altPerm)));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, group, card, tab, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:mainOk?p.waitKey:'', alt:altOk?p.alt:'', altScreen:p.altScreen });
+      if (mainOk) items.push({ id:rx.id, group, card, tab, kind:'wait', title:rx.patient, sub:rx.type+' · '+p.label, cta:remainText(rx,p.waitKey), timer:p.waitKey });
+      if (altOk) items.push({ id:rx.id, group, card, tab:altTab(p), kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta:p.alt, via:'alt' });
       return;
     }
     if (p.kind==='choice') {
@@ -1120,7 +1131,8 @@ function todoItems(){
       const mainOk = !p.perm || allow(p.perm);
       const altOk = p.alt && (!p.altPerm || allow(p.altPerm));
       if (!mainOk && !altOk) return;
-      items.push({ id:rx.id, group, card, tab, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta: mainOk?p.label:p.alt, alt: mainOk&&altOk?p.alt:'', altScreen:p.altScreen });
+      if (mainOk) items.push({ id:rx.id, group, card, tab, kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta:p.label });
+      if (altOk) items.push({ id:rx.id, group, card, tab:altTab(p), kind:'go', title:rx.patient, sub:rx.type+' · '+rx.status, cta:p.alt, via:'alt' });
     }
   });
   return items;
@@ -1128,13 +1140,10 @@ function todoItems(){
 function todoRow(t){
   if (t.kind==='wait') {
     const timerBtn = t.timer ? '<button type="button" class="altbtn" data-act="finishTimer" data-id="'+esc(t.id)+'" data-timer="'+esc(t.timer)+'">时间已到</button>' : '';
-    const altBtn = t.alt ? '<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>' : '';
-    const main = t.timer
-      ? '<div class="todo-main"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div>'
-      : '<button type="button" class="todo-main" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.alt)+'</em></button>';
-    return '<div class="todo">'+main+timerBtn+altBtn+'</div>';
+    const main = '<div class="todo-main"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div>';
+    return '<div class="todo">'+main+timerBtn+'</div>';
   }
-  return '<div class="todo"><button type="button" class="todo-main" data-act="todo" data-id="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.cta)+'</em></button>'+(t.alt?'<button type="button" class="altbtn" data-act="todoAlt" data-id="'+esc(t.id)+'" data-screen="'+esc(t.altScreen)+'">'+esc(t.alt)+'</button>':'')+'</div>';
+  return '<div class="todo"><button type="button" class="todo-main" data-act="todo" data-id="'+esc(t.id)+'" data-via="'+esc(t.via||'')+'"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small> <em>'+esc(t.cta)+'</em></button></div>';
 }
 function viewHome(){
   const todos = todoItems();
@@ -1164,7 +1173,9 @@ function viewHome(){
     const cards = '<div class="fn-grid">'+shown.map(item => {
       const face = cardFace(item);
       const mineTabs = roleTabs(item.act);
-      const n = todos.filter(t => t.card===item.act && mineTabs.some(tab => tab.id===t.tab)).length;
+      const seen = {};
+      todos.forEach(t => { if (t.card===item.act && mineTabs.some(tab => tab.id===t.tab)) seen[t.id]=1; });
+      const n = Object.keys(seen).length;
       const badge = queued[item.act] && mineTabs.length ? '<b class="fn-count'+(n?'':' is-zero')+'">'+n+'</b>' : '';
       const act = queued[item.act] && mineTabs.length ? 'openQueue' : item.act;
       return '<button type="button" class="fn" data-act="'+act+'" data-card="'+esc(item.act)+'" data-need="'+esc(face.name)+'"><span class="fn-main"><span>'+icon(item.icon)+'</span><strong>'+esc(face.name)+'</strong><em>'+esc(face.desc)+'</em></span>'+badge+'</button>';
@@ -1204,7 +1215,7 @@ function viewQueue(){
   const cur = tabs.find(t => t.id===tab) || { btn:meta.label, act:meta.act };
   const stepAttr = cur.act==='openStepScan' ? ' data-step="'+esc(cur.id)+'"' : '';
   let foot = '<button type="button" class="btn primary" data-act="'+cur.act+'"'+stepAttr+'>'+esc(cur.btn)+'</button>';
-  if (cur.id==='soak') foot += '<button type="button" class="btn ghost" data-act="openSoakQuery">浸泡查询</button>';
+  if (cur.id==='soak') foot += '<button type="button" class="btn ghost" data-act="openSoakQuery">查看煎药桶</button>';
   return shell({ title:queueTitle(card), back:true, right: DATED_QUEUE[card] ? dayPickHtml() : '', body:bar+list, foot });
 }
 function viewDispense(){
@@ -1273,7 +1284,7 @@ function viewSoakQuery(){
     return '<article class="bucket"><b>'+esc(b.id)+' · '+esc(rx.patient)+'</b><p>'+esc(rx.id)+' · '+esc(rx.status)+'</p><p data-live="remain|'+esc(rx.id)+'|soak">'+remainText(rx,'soak')+'</p><div class="bar"><span data-live="bar|'+esc(rx.id)+'" style="width:'+pct+'%"></span></div>'+nextStepControl(rx)+'</article>';
   }).join('') || '<p class="lead">当前没有在泡或待煎的桶。</p>';
   const idleHtml = '<p class="lead">空桶 '+idle.filter(r=>!r.rx).length+' 只：'+idle.filter(r=>!r.rx).map(r=>esc(r.b.id)).join('、')+'</p>';
-  return shell({ title:'浸泡查询', back:true, body:'<p class="lead">查看桶的浸泡状态。时间到了可以在这里继续下一工序，不必返回主页再扫一次。</p>'+cards+idleHtml });
+  return shell({ title:'煎药桶', back:true, body:'<p class="lead">查看桶的浸泡状态。时间到了可以在这里继续下一工序，不必返回主页再扫一次。</p>'+cards+idleHtml });
 }
 function viewSpecial(){
   return shell({ title:'先煎后下', back:true, body:'<p class="lead">扫描处方。已浸泡进入先煎；已开始煎煮进入后下。处方若未录入饮片，需手动选择药品。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="special">扫描处方</button>' });
@@ -1294,7 +1305,7 @@ function viewDecoct(){
   const rx = currentRx();
   const warn = (needPre(rx) && !rx.didPre) ? '<div class="warnbox"><p>本方尚未先煎。可以改为先煎，也可以继续开始煎煮。</p><button type="button" class="altbtn" data-act="goPre">改为先煎</button></div>' : '';
   const m = findMachine(ui.draft.machineId);
-  const picked = m ? '<div class="picked"><b>'+esc(m.name)+'</b><span>'+esc(m.id)+' · '+esc(m.area)+'</span><button type="button" class="textbtn" data-act="openScan" data-ctx="machine">重扫</button></div>' : '';
+  const picked = m ? '<div class="picked"><b>'+esc(m.name)+'</b><span>'+esc(m.id)+' · '+esc(m.area)+'</span></div>' : '';
   return shell({ title:'开始煎煮', back:true, body: rxInfo(rx)+warn+field('minutes','煎药时间（可修改）', ui.draft.minutes||'', '分钟')+picked+errHtml(), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="machine">扫描煎药机</button><button type="button" class="btn primary" data-act="askDecoct" '+(m?'':'disabled')+'>开始煎煮</button>' });
 }
 function viewSecond(){
@@ -1314,7 +1325,6 @@ function viewConc(which){
   const start = which==='start';
   return shell({
     title: start?'开始浓缩':'结束浓缩', back:true,
-    right:'<button type="button" class="textbtn" data-act="back">返回</button>',
     body: rxInfo(rx)+(start? field('volumeBefore','浓缩前体积', ui.draft.volumeBefore||'', 'ml') : '<p class="lead">浓缩前体积 '+(rx.volumeBefore||'—')+' ml</p>'+field('volumeAfter','浓缩后体积', ui.draft.volumeAfter||'', 'ml'))+errHtml(),
     foot:'<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">保存</button>'
   });
@@ -1617,6 +1627,8 @@ function showResult(o){
   ui.inlineError = '';
   ui.flash = null;
   if (o.rxId) ui.focusId = o.rxId;
+  const finished = { dispense:1, dup:1, review:1, bind:1, soak:1, pre:1, after:1, decoct:1, second:1, end:1, concStart:1, concEnd:1, settle:1, paste:1, pack:1, ship:1, decoctQc:1, formulaQc:1, patrol:1 };
+  if (finished[ui.screen.name]) ui.navSkip = true;
   ui.screen = { name:'result', rxId:o.rxId||null };
   render();
 }
@@ -1704,12 +1716,8 @@ function applyDecision(rx, decision){
 }
 function openChoice(rx){
   ui.focusId = rx.id;
-  const canC = allow('concentrate'), canP = allow('pack');
-  if (!canC && !canP) return flashHome('bad','当前工号没有浓缩或包装权限');
-  if (canC && !canP) return openConcStart(rx);
-  if (!canC && canP) return openPack(rx);
+  if (!allow('concentrate') && !allow('pack') && !allow('endDecoct')) return flashHome('bad','当前工号没有浓缩或包装权限');
   ui.modal = { type:'choice', rxId:rx.id };
-  ui.screen = { name:'home' };
   render();
 }
 function handleHome(code){
@@ -1877,7 +1885,7 @@ function handleStep(code, step){
   const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context:'step:'+step }; render(); };
   if (!rx) return reopen('未找到该处方');
   const p = plan(rx);
-  if (!p || p.kind==='info' || todoTab(p)!==step) return reopen('该处方不在当前工序');
+  if (!matchesStep(p, step)) return reopen('该处方不在当前工序');
   ui.focusId = rx.id;
   ui.modal = null;
   ui.inlineError = '';
@@ -1988,6 +1996,11 @@ function onClick(e){
   if (act==='todo') {
     const rx = findRx(id); if (!rx) return;
     ui.focusId = rx.id;
+    if (btn.dataset.via==='alt') {
+      const alt = plan(rx);
+      if (alt && alt.altScreen==='pre') return allow('preDecoct') ? openPre(rx) : flashHome('bad', noPerm('preDecoct'));
+      if (alt && alt.altScreen==='after') return allow('afterAdd') ? openAfter(rx) : flashHome('bad', noPerm('afterAdd'));
+    }
     if (rx.status==='待配药') return openDispense(rx.id);
     const p = plan(rx);
     if (p.kind==='go' && p.perm && !allow(p.perm) && p.alt && allow(p.altPerm)) return openPlanned(rx, p.altScreen);
@@ -2266,8 +2279,19 @@ function onClick(e){
     if (!allow('query')) return flashHome('bad', noPerm('query'));
     mark('query'); ui.focusId=id; ui.screen={name:'query', rxId:id}; render(); return;
   }
-  if (act==='chooseConc') { ui.modal=null; return openConcStart(findRx(id)); }
-  if (act==='choosePack') { ui.modal=null; return openPack(findRx(id)); }
+  if (act==='chooseConc') {
+    ui.modal=null;
+    if (!allow('concentrate')) { ui.inlineError='当前工号没有浓缩权限'; render(); return; }
+    return openConcStart(findRx(id));
+  }
+  if (act==='choosePack') {
+    ui.modal=null;
+    const rx = findRx(id);
+    if (!rx) return;
+    if (rx.status==='已结束煎煮') rx.concPath = 'no';
+    if (allow('pack')) return openPack(rx);
+    return showResult({ title:'已转为打包', sub:'下一工序 · 打包 · 包装岗', seal:'包', rxId:rx.id });
+  }
   if (act==='seg') { ui.draft[btn.dataset.field]=btn.dataset.value; render(); return; }
   if (act==='openBt') { ui.modal={type:'bt'}; ui.inlineError=''; render(); return; }
   if (act==='toggleBt') { ui.btOn=!ui.btOn; if (!ui.btOn) ui.btScale=null; render(); return; }
