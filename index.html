@@ -440,6 +440,10 @@
     padding: 12px; font-size: 16px; color: #1C1C1E; resize: none;
   }
   .dialog .err { margin: 8px 0 0; color: var(--danger); text-align: center; }
+  .dialog-facts { display: flex; margin: 14px 0 0; background: #F2F2F7; border-radius: 10px; padding: 10px 4px; }
+  .dialog-facts div { flex: 1; text-align: center; }
+  .dialog-facts dt { font-size: 12px; color: #8E8E93; font-weight: 400; }
+  .dialog-facts dd { margin: 2px 0 0; font-size: 16px; color: #1C1C1E; font-weight: 600; }
   .dialog-acts { display: flex; gap: 10px; margin-top: 16px; }
   .dialog-acts .btn { flex: 1; }
   .sheet { background: #F2F2F7; border-radius: 14px 14px 0 0; }
@@ -1403,16 +1407,17 @@ function scanItems(ctx){
   if (ctx==='dispense-rx') list.sort((a,b) => (a.status==='待配药'?0:1) - (b.status==='待配药'?0:1));
   return list.map(r => ({ code:r.id, title:r.patient+' · '+r.type, sub:r.status+' · '+r.id, group:'处方' }));
 }
-function openConfirm(title, message, act){
+function openConfirm(title, message, act, facts){
   ui.inlineError = '';
-  ui.modal = { type:'confirm', title:title, message:message, act:act };
+  ui.modal = { type:'confirm', title:title, message:message, act:act, facts:facts||null };
   render();
 }
 function renderModal(){
   const m = ui.modal;
   if (!m) return '';
   if (m.type==='confirm') {
-    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>'+esc(m.title)+'</h3><p>'+esc(m.message)+'</p><div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="'+esc(m.act)+'">确定</button></div></div></div>';
+    const facts = (m.facts||[]).map(pair => '<div><dt>'+esc(pair[0])+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('');
+    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>'+esc(m.title)+'</h3><p>'+esc(m.message)+'</p>'+(facts?'<dl class="dialog-facts">'+facts+'</dl>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="'+esc(m.act)+'">确定</button></div></div></div>';
   }
   if (m.type==='date') return calendarHtml();
   if (m.type==='profile') {
@@ -1721,7 +1726,14 @@ function tryDispense(code){
   ui.focusId = rx.id;
   if (rx.status!=='待配药') { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
   ui.inlineError = '';
-  openConfirm('确认配药', '确认完成 '+rx.patient+' 的配药？', 'commitDispense');
+  const flavors = (rx.herbs||[]).length;
+  const weight = theoryWeight(rx);
+  const weightText = Number.isInteger(weight) ? String(weight) : String(Math.round(weight*10)/10);
+  openConfirm('确认配药', '确认完成 '+rx.patient+' 的配药？', 'commitDispense', [
+    ['剂数', rx.doses+(rx.doseUnit||'剂')],
+    ['味数', flavors+'味'],
+    ['重量', weightText+'g']
+  ]);
 }
 function pickedDrugs(){ return [...document.querySelectorAll('[data-drug]:checked')].map(el => el.dataset.drug); }
 function addDrugs(rx, names, tag){
