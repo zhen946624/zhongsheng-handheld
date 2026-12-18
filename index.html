@@ -152,6 +152,7 @@
     height: 36px; padding: 0 12px; border: 1px solid rgba(70,48,28,.3); background: var(--card); color: var(--ink); font-size: 13px;
   }
   .sec { font-family: var(--serif); font-size: 15px; margin: 20px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .sec .print-act { color: #007AFF; font-size: 15px; font-weight: 400; letter-spacing: 0; line-height: 1; padding: 0; }
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
   .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
@@ -862,6 +863,24 @@ function labelHtml(rx){
   const job = rx.printJob ? rx.printJob.id : '';
   return '<div class="label"><div class="label-h"><span>仲圣煎药</span><span>'+esc(rx.type)+'</span></div><strong>'+esc(rx.patient)+' <small>'+esc(rx.gender)+' '+rx.age+'岁</small></strong><p>'+esc(rx.diagnosis)+'</p><p>'+esc(rx.usage)+'</p><p>'+rx.doses+(rx.doseUnit||'剂')+' · '+esc(rx.id)+'</p><div class="bars"></div><em>打印任务 '+esc(job)+'</em></div>';
 }
+function printLabel(id){
+  const rx = findRx(id);
+  if (!rx || !rx.printJob) return;
+  let frame = document.getElementById('print-frame');
+  if (!frame) {
+    frame = document.createElement('iframe');
+    frame.id = 'print-frame';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+    document.body.appendChild(frame);
+  }
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(rx.printJob.id)+'</title><style>body{margin:24px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#1c1c1e}.label{width:320px;padding:16px;border:1px solid #d1d1d6;border-radius:12px}.label-h{display:flex;justify-content:space-between;font-size:13px}.label strong{display:block;font-size:22px;margin:8px 0}.label p,.label em{display:block;margin:4px 0;font-style:normal;font-size:14px}.bars{height:48px;margin-top:10px;background:repeating-linear-gradient(90deg,#241c16 0 2px,transparent 2px 4px,#241c16 4px 5px,transparent 5px 8px,#241c16 8px 11px,transparent 11px 13px)}</style></head><body>'+labelHtml(rx)+'</body></html>');
+  doc.close();
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
+}
 
 function viewLogin(){
   const extra = '<div class="login-extra"><label class="remember" data-act="toggleRemember"><input type="checkbox" tabindex="-1"'+(ui.remember?' checked':'')+'>记住密码</label><button type="button" class="textbtn" data-act="openForgot">忘记密码</button></div>';
@@ -1222,7 +1241,7 @@ function viewQuery(){
   if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qc = (rx.qc||[]).length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+rx.qc.map(q => '<li><span>'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(q.action):'')+'</span><b>'+esc(q.operator)+'</b></li><li><span>'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
   const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><div class="shot-frame">'+esc(p.kind)+'</div><figcaption>'+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
-  const job = rx.printJob ? '<h2 class="sec">打印</h2>'+labelHtml(rx) : '';
+  const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
   return shell({ title:'处方查询', back:true, body: slip(rx)+'<h2 class="sec">饮片</h2>'+herbList(rx.herbs)+timeline(rx)+qc+photos+job, foot: nextStepControl(rx)+'<button type="button" class="btn ghost" data-act="openScan" data-ctx="query">扫描其他处方</button>' });
 }
 function viewResult(){
@@ -1944,6 +1963,7 @@ function onClick(e){
   if (act==='openDecoctQc') { if (!allow('decoctQc')) return flashHome('bad', noPerm('decoctQc')); ui.screen={name:'decoctQc', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='openFormulaQc') { if (!allow('formulaQc')) return flashHome('bad', noPerm('formulaQc')); ui.screen={name:'formulaQc', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='openPatrol') { if (!allow('patrol')) return flashHome('bad', noPerm('patrol')); ui.screen={name:'patrol'}; ui.inlineError=''; render(); return; }
+  if (act==='printLabel') return printLabel(id);
   if (act==='openQuery') { if (!allow('query')) return flashHome('bad', noPerm('query')); ui.screen={name:'query', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='goQuery') {
     if (!allow('query')) return flashHome('bad', noPerm('query'));
