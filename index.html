@@ -355,13 +355,6 @@
   .sheet-foot { flex-direction: column; align-items: stretch; gap: 10px; padding: 8px 16px 28px; }
   .sheet-list > .btn { margin: 4px 0 8px; }
   .manual-scan .btn { width: auto; min-width: 76px; height: 44px; flex: none; padding: 0 16px; }
-  .query-find { display: flex; gap: 8px; align-items: center; }
-  .query-find input {
-    flex: 1; min-width: 0; height: 50px; border: none; border-radius: 14px;
-    background: #fff; padding: 0 14px; color: #1c1c1e; font-size: 16px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.04);
-  }
-  .query-find .btn { width: auto; min-width: 76px; flex: none; padding: 0 16px; }
   .login h1 { letter-spacing: -0.03em; font-weight: 700; }
   .eyebrow, .link-line { letter-spacing: .04em; color: #8E8E93; }
   .seal-mark, .big-seal {
@@ -1255,7 +1248,7 @@ function viewPatrol(){
 }
 function viewQuery(){
   const rx = currentRx();
-  if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条码，或输入处方单号，查看这张处方的流程记录。</p>'+errHtml(), foot:'<div class="query-find"><input data-field="queryNo" data-enter="querySearch" value="'+esc(ui.draft.queryNo||'')+'" placeholder="输入处方单号" autocomplete="off" autocapitalize="characters"><button type="button" class="btn primary" data-act="querySearch">搜索</button></div><button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
+  if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qc = (rx.qc||[]).length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+rx.qc.map(q => '<li><span>'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(q.action):'')+'</span><b>'+esc(q.operator)+'</b></li><li><span>'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
   const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><div class="shot-frame">'+esc(p.kind)+'</div><figcaption>'+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
   const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
@@ -1705,14 +1698,6 @@ function openQueryRx(code){
   if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:'query', rxId:null}; render(); return; }
   ui.focusId = rx.id; mark('query'); ui.inlineError=''; ui.screen={name:'query', rxId:rx.id}; render();
 }
-function querySearch(){
-  const code = String(ui.draft.queryNo||'').trim();
-  if (!code) { ui.inlineError='请输入处方单号'; render(); return; }
-  const rx = db.rxs.find(r => r.id.toLowerCase()===code.toLowerCase());
-  if (!rx) { ui.inlineError='未找到该处方'; render(); return; }
-  ui.draft.queryNo = '';
-  openQueryRx(rx.id);
-}
 function handleStep(code, step){
   const rx = findRx(code);
   const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context:'step:'+step }; render(); };
@@ -1990,8 +1975,7 @@ function onClick(e){
   if (act==='openFormulaQc') { if (!allow('formulaQc')) return flashHome('bad', noPerm('formulaQc')); ui.screen={name:'formulaQc', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='openPatrol') { if (!allow('patrol')) return flashHome('bad', noPerm('patrol')); ui.screen={name:'patrol'}; ui.inlineError=''; render(); return; }
   if (act==='printLabel') return printLabel(id);
-  if (act==='openQuery') { if (!allow('query')) return flashHome('bad', noPerm('query')); ui.screen={name:'query', rxId:null}; ui.draft.queryNo=''; ui.inlineError=''; render(); return; }
-  if (act==='querySearch') return querySearch();
+  if (act==='openQuery') { if (!allow('query')) return flashHome('bad', noPerm('query')); ui.screen={name:'query', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='goQuery') {
     if (!allow('query')) return flashHome('bad', noPerm('query'));
     mark('query'); ui.focusId=id; ui.screen={name:'query', rxId:id}; render(); return;
@@ -2125,11 +2109,6 @@ document.body.addEventListener('keydown', e => {
   if (e.key==='Enter' && e.target.dataset.enter==='forgotSave') {
     e.preventDefault();
     const fake = document.querySelector('[data-act="'+e.target.dataset.enter+'"]');
-    if (fake) fake.click();
-  }
-  if (e.key==='Enter' && e.target.dataset.enter==='querySearch') {
-    e.preventDefault();
-    const fake = document.querySelector('[data-act="querySearch"]');
     if (fake) fake.click();
   }
 });
