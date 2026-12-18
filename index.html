@@ -1207,11 +1207,11 @@ function viewDup(){
 function viewReview(){
   const rx = currentRx();
   const shot = !!ui.draft.shot;
-  let foot = '<button type="button" class="btn primary" data-act="pickPhoto">拍摄留底</button>';
+  let foot = '<button type="button" class="btn primary" data-act="pickPhoto">拍照留底</button>';
   if (shot) {
     foot = '<button type="button" class="btn primary" data-act="reviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button><button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
   }
-  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: rxInfo(rx)+cameraBox('对准已配药品拍摄','已拍摄留底')+errHtml(), foot });
+  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: rxInfo(rx)+cameraBox('对准已配药品拍照','已拍照留底')+errHtml(), foot });
 }
 function viewBind(){
   const rx = currentRx();
@@ -1319,8 +1319,8 @@ function viewPack(){
   const rx = currentRx();
   const special = hasTag(rx,'另包');
   const shot = !!ui.draft.shot;
-  const photo = special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>'+cameraBox('拍摄另包药品','另包已拍摄') : '';
-  const foot = (special && !shot ? '<button type="button" class="btn primary" data-act="pickPhoto">拍摄另包留底</button>' : '<button type="button" class="btn primary" data-act="confirmPack">确认打包并打印</button>');
+  const photo = special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>'+cameraBox('拍照另包药品','另包已拍照') : '';
+  const foot = (special && !shot ? '<button type="button" class="btn primary" data-act="pickPhoto">拍照另包留底</button>' : '<button type="button" class="btn primary" data-act="confirmPack">确认打包并打印</button>');
   return shell({ title:'打包', back:true, body: rxInfo(rx)+photo+'<p class="lead">完成后自动发送标签打印任务，共 '+rx.doses+' 份。</p>'+errHtml(), foot });
 }
 function viewShip(){
