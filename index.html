@@ -725,6 +725,7 @@ function icon(name){
     beaker:'<path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-10V3"/><path d="M8 14h8"/>',
     scale:'<path d="M12 3v18M4 21h16M6 7h12M6 7l-3 6h6L6 7zm12 0l-3 6h6l-3-6z"/>',
     machine:'<rect x="4" y="4" width="16" height="12" rx="1"/><path d="M8 20h8M9 16v4M15 16v4"/>',
+    box:'<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/>',
     search:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
     chev:'<path d="M15 5L8 12l7 7"/>'
   };
@@ -785,6 +786,7 @@ function todoModule(p){
   return '煎煮';
 }
 function todoCard(p){
+  if (p.screen==='pack' || p.screen==='ship') return 'openPackShip';
   if (todoModule(p)==='调剂') return 'openDispense';
   if (p.screen==='bind' || p.screen==='soak' || p.waitKey==='soak' || p.perm==='bind' || p.perm==='soak') return 'openSoakQuery';
   return 'openSpecial';
@@ -803,7 +805,9 @@ function todoTab(p){
 const QUEUE_TABS = {
   openDispense:[
     {id:'dispense',label:'配药',btn:'配药扫描',act:'openDispense',perm:'dispense'},
-    {id:'review',label:'复核',btn:'复核扫描',act:'openStepScan',perm:'review'},
+    {id:'review',label:'复核',btn:'复核扫描',act:'openStepScan',perm:'review'}
+  ],
+  openPackShip:[
     {id:'pack',label:'打包',btn:'打包扫描',act:'openStepScan',perm:'pack'},
     {id:'ship',label:'发药',btn:'发药扫描',act:'openStepScan',perm:'ship'}
   ],
@@ -874,6 +878,9 @@ function viewHome(){
       {act:'openSoakQuery', name:'浸泡查询', desc:'桶与浸泡进度', perm:'soakQuery', icon:'drop'},
       {act:'openSpecial', name:'先煎后下', desc:'浸泡后 / 煎煮中', perm:'special', icon:'flame'}
     ]],
+    ['打包发药', [
+      {act:'openPackShip', name:'打包发药', desc:'待打包与待发药', perm:'packShip', icon:'box'}
+    ]],
     ['质量', [
       {act:'openDecoctQc', name:'煎药抽检', desc:'药液量 ±2%', perm:'decoctQc', icon:'beaker'},
       {act:'openFormulaQc', name:'配方抽检', desc:'蓝牙称重', perm:'formulaQc', icon:'scale'},
@@ -881,10 +888,10 @@ function viewHome(){
     ]],
     ['查询', [{act:'openQuery', name:'处方查询', desc:'全程工序记录', perm:'query', icon:'search'}]]
   ];
-  const queued = { openDispense:1, openSpecial:1, openSoakQuery:1 };
+  const queued = { openDispense:1, openSpecial:1, openSoakQuery:1, openPackShip:1 };
   const grid = groups.map(([g, items]) => {
     const cards = '<div class="fn-grid">'+items.map(item => {
-      const ok = item.perm==='special' ? allowSpecial() : allow(item.perm);
+      const ok = item.perm==='special' ? allowSpecial() : item.perm==='packShip' ? (allow('pack')||allow('ship')) : allow(item.perm);
       const n = todos.filter(t => t.card===item.act).length;
       const badge = queued[item.act] ? '<b class="fn-count'+(n?'':' is-zero')+'">'+n+'</b>' : '';
       const act = ok ? (queued[item.act] ? 'openQueue' : item.act) : 'locked';
@@ -904,10 +911,18 @@ function viewQueue(){
   const meta = {
     openDispense:{ title:'配药扫描', act:'openDispense', label:'配药扫描' },
     openSpecial:{ title:'先煎后下', act:'openSpecial', label:'先煎后下' },
-    openSoakQuery:{ title:'浸泡查询', act:'openSoakQuery', label:'浸泡查询' }
+    openSoakQuery:{ title:'浸泡查询', act:'openSoakQuery', label:'浸泡查询' },
+    openPackShip:{ title:'打包发药', act:'openPackShip', label:'打包发药' }
   }[card] || { title:'待办', act:'home', label:'返回主页' };
   const tabs = QUEUE_TABS[card] || [];
-  const mine = todoItems().filter(t => t.card===card);
+  const mine = todoItems().filter(t => t.card===card).sort((a,b) => (a.tab==='ship')-(b.tab==='ship'));
+  if (card==='openPackShip') {
+    const list = mine.length ? mine.map(todoRow).join('') : '<p class="lead">暂无待打包或待发药的处方。</p>';
+    let foot = '';
+    if (allow('pack')) foot += '<button type="button" class="btn primary" data-act="openStepScan" data-step="pack">打包扫描</button>';
+    if (allow('ship')) foot += '<button type="button" class="btn '+(foot?'ghost':'primary')+'" data-act="openStepScan" data-step="ship">发药扫描</button>';
+    return shell({ title:'打包发药', back:true, body:list, foot:foot });
+  }
   let tab = ui.screen.tab;
   if (!tabs.some(t => t.id===tab)) tab = (tabs.find(t => mine.some(x => x.tab===t.id)) || tabs[0] || {}).id;
   const shown = mine.filter(t => t.tab===tab);
