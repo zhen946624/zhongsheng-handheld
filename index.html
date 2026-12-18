@@ -343,6 +343,15 @@
   }
   .topbar .nav-user span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .nav-user svg { width: 14px; height: 14px; flex: none; }
+  .topbar .daypick {
+    position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 1px;
+    height: 40px; padding: 0 4px 0 6px; color: #007AFF; font-size: 15px; font-weight: 400; white-space: nowrap;
+  }
+  .topbar .daypick svg { width: 14px; height: 14px; flex: none; }
+  .topbar .daypick input {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+    border: 0; opacity: 0; cursor: pointer; font-size: 16px;
+  }
   .btn.danger { background: var(--danger); color: #fff; }
   .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
   .content { padding: 0 16px 16px; }
@@ -471,6 +480,20 @@ let db = null, user = null, visited = new Set();
 function pad(n){ return String(n).padStart(2,'0'); }
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function clock(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function queueDay(){ return ui.queueDate || todayKey(); }
+function idDay(rx){ const m=String(rx&&rx.id||'').match(/CF(\d{4})(\d{2})(\d{2})/); return m ? m[1]+'-'+m[2]+'-'+m[3] : ''; }
+function dayText(key){ const p=String(key||'').split('-'); return p.length<3 ? '' : (Number(p[1])+'月'+Number(p[2])+'日'); }
+function dispenseOnDay(rx, day){
+  const p = plan(rx);
+  const open = !!(p && p.kind==='go' && (p.screen==='dispense' || p.screen==='review'));
+  if (open) return day===todayKey();
+  return idDay(rx)===day;
+}
+function dayPickHtml(){
+  const day = queueDay();
+  return '<label class="daypick">'+esc(dayText(day))+icon('down')+'<input type="date" data-queue-date value="'+esc(day)+'" aria-label="选择日期"></label>';
+}
 function fmt(ts){ const d=new Date(ts); return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
 function stamp(){ const d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
 function findEmp(code){ return employees.find(e => e.no===code || e.name===code); }
@@ -1071,7 +1094,8 @@ function viewQueue(){
     openPackShip:{ title:'打包发药', act:'openPackShip', label:'打包发药' }
   }[card] || { title:'待办', act:'home', label:'返回主页' };
   const tabs = roleTabs(card);
-  const mine = todoItems().filter(t => t.card===card && tabs.some(tab => tab.id===t.tab));
+  let mine = todoItems().filter(t => t.card===card && tabs.some(tab => tab.id===t.tab));
+  if (card==='openDispense') mine = mine.filter(t => dispenseOnDay(findRx(t.id), queueDay()));
   let tab = ui.screen.tab;
   if (!tabs.some(t => t.id===tab)) {
     tab = card==='openPackShip'
@@ -1083,12 +1107,13 @@ function viewQueue(){
     const n = mine.filter(x => x.tab===t.id).length;
     return '<button type="button" data-act="queueTab" data-tab="'+t.id+'" class="'+(t.id===tab?'on':'')+'">'+esc(t.label)+'<em>'+n+'</em></button>';
   }).join('')+'</div>';
-  const list = shown.length ? shown.map(todoRow).join('') : '<p class="lead">这个工序暂无待办。</p>';
+  const empty = card==='openDispense' ? dayText(queueDay())+'没有待办。' : '这个工序暂无待办。';
+  const list = shown.length ? shown.map(todoRow).join('') : '<p class="lead">'+esc(empty)+'</p>';
   const cur = tabs.find(t => t.id===tab) || { btn:meta.label, act:meta.act };
   const stepAttr = cur.act==='openStepScan' ? ' data-step="'+esc(cur.id)+'"' : '';
   let foot = '<button type="button" class="btn primary" data-act="'+cur.act+'"'+stepAttr+'>'+esc(cur.btn)+'</button>';
   if (cur.id==='soak') foot += '<button type="button" class="btn ghost" data-act="openSoakQuery">浸泡查询</button>';
-  return shell({ title:queueTitle(card), back:true, body:bar+list, foot });
+  return shell({ title:queueTitle(card), back:true, right: card==='openDispense' ? dayPickHtml() : '', body:bar+list, foot });
 }
 function viewDispense(){
   const body = '<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml()+'<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
@@ -1283,6 +1308,7 @@ function scanItems(ctx){
     const ids = {};
     todoItems().forEach(t => { if (t.tab===step) ids[t.id] = true; });
     list = list.filter(r => ids[r.id]);
+    if (step==='dispense' || step==='review') list = list.filter(r => dispenseOnDay(r, queueDay()));
   }
   if (ctx==='qc-formula') list = list.filter(canFormulaQc);
   if (ctx==='qc-decoct') list = list.filter(canDecoctQc);
@@ -2095,6 +2121,11 @@ function savePatrol(){
   showResult({ title: bad?'巡检已保存，含异常项':'巡检已保存', sub:'已同步至 Web「基础模块 / 煎药机管理」。可继续巡检下一台。', seal:'巡', lines:[m.name+' · 运行'+(rec.normal==='yes'?'正常':'异常')+' / 卫生'+(rec.clean==='yes'?'合格':'不合格')+' / '+(rec.sterile==='yes'?'已消毒':'未消毒')], actions:[{ act:'openPatrol', label:'继续巡检', primary:true }, { act:'home', label:'返回主页' }] });
 }
 document.body.addEventListener('click', onClick);
+document.body.addEventListener('change', e => {
+  if (!e.target || !e.target.hasAttribute('data-queue-date')) return;
+  ui.queueDate = e.target.value || todayKey();
+  render();
+});
 document.body.addEventListener('keydown', e => {
   if (e.key==='Enter' && e.target.dataset.enter==='scan') {
     e.preventDefault();
