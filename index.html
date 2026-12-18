@@ -1290,16 +1290,17 @@ function viewSpecial(){
   return shell({ title:'先煎后下', back:true, body:'<p class="lead">扫描处方。已浸泡进入先煎；已开始煎煮进入后下。处方若未录入饮片，需手动选择药品。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="special">扫描处方</button>' });
 }
 function drugPick(list){
-  return '<div class="checks">'+list.map(name => '<label class="check"><input type="checkbox" data-drug="'+esc(name)+'"><span>'+esc(name)+'</span></label>').join('')+'</div>';
+  const picked = ui.draft.pickedNames || [];
+  return '<div class="checks">'+list.map(name => '<label class="check"><input type="checkbox" data-drug="'+esc(name)+'"'+(picked.indexOf(name)>=0?' checked':'')+'><span>'+esc(name)+'</span></label>').join('')+'</div>';
 }
 function viewHerbAction(mode){
   const rx = currentRx();
   const variant = ui.screen.variant;
   const tag = mode==='pre'?'先煎':'后下';
   const body = variant==='confirm'
-    ? '<p class="lead">处方已录入'+tag+'药品，确认后完成本工序。</p>'
-    : '<p class="lead">该处方未录入这些药品，请从全部'+tag+'药中选择，至少一种。</p>'+drugPick(mode==='pre'?PRE_CATALOG:AFTER_CATALOG);
-  return shell({ title: tag, back:true, body: rxInfo(rx)+body+errHtml(), foot:'<button type="button" class="btn primary" data-act="'+(mode==='pre'?'askPre':'askAfter')+'">确定</button>' });
+    ? '<p class="lead">处方已录入'+tag+'药品。扫描处方后确认完成本工序。</p>'
+    : '<p class="lead">该处方未录入这些药品，请从全部'+tag+'药中选择，至少一种，再扫描处方确认。</p>'+drugPick(mode==='pre'?PRE_CATALOG:AFTER_CATALOG);
+  return shell({ title: tag, back:true, body: rxInfo(rx)+body+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="'+(mode==='pre'?'herb-pre':'herb-after')+'">扫描处方</button>' });
 }
 function viewDecoct(){
   const rx = currentRx();
@@ -1404,6 +1405,10 @@ function scanItems(ctx){
     return free.map(b => ({ code:b.rfid, title:b.id, sub:b.rfid, group:'空桶' }));
   }
   if (ctx==='machine' || ctx==='patrol') return db.machines.map(m => ({ code:m.id, title:m.name, sub:m.id+' · '+m.area, group:'煎药机' }));
+  if (ctx==='herb-pre' || ctx==='herb-after') {
+    const rx = currentRx();
+    return rx ? [{ code:rx.id, title:rx.patient+' · '+rx.type, sub:rx.id, group:'当前处方' }] : [];
+  }
   let list = db.rxs.slice();
   if (typeof ctx==='string' && ctx.indexOf('step:')===0) {
     const step = ctx.slice(5);
@@ -1874,6 +1879,13 @@ function routeCode(ctx, code){
     ui.screen = { name:'patrol', machineId:m.id }; render(); return;
   }
   if (ctx==='query') return openQueryRx(code);
+  if (ctx==='herb-pre' || ctx==='herb-after') return confirmHerbScan(code, ctx==='herb-pre');
+}
+function confirmHerbScan(code, pre){
+  const rx = currentRx();
+  const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context: pre?'herb-pre':'herb-after' }; render(); };
+  if (!rx || code!==rx.id) return reopen('请扫描当前处方');
+  return openConfirm(pre?'确认先煎':'确认后下', '确认完成'+(pre?'先煎':'后下')+'？', pre?'confirmPre':'confirmAfter');
 }
 function openQueryRx(code){
   const rx = findRx(String(code||'').trim());
@@ -1966,7 +1978,15 @@ function onClick(e){
     ui.modal={type:'settings'}; render(); return;
   }
   if (act==='saveSettings') return saveSettings();
-  if (act==='openScan') { ui.modal={type:'scan', context:btn.dataset.ctx}; ui.inlineError=''; render(); return; }
+  if (act==='openScan') {
+    const ctx = btn.dataset.ctx;
+    if ((ctx==='herb-pre' || ctx==='herb-after') && ui.screen.variant==='pick') {
+      const names = pickedDrugs();
+      if (!names.length) { ui.inlineError='请至少选择一种药品'; render(); return; }
+      ui.draft.pickedNames = names;
+    }
+    ui.modal={type:'scan', context:ctx}; ui.inlineError=''; render(); return;
+  }
   if (act==='pick') { ui.modal=null; return routeCode(btn.dataset.ctx, code); }
   if (act==='manualScan') {
     const ctx = ui.modal && ui.modal.context;
@@ -2105,15 +2125,6 @@ function onClick(e){
     ui.modal = null;
     mark('soak');
     return showResult({ title:'浸泡已开始', sub: needPre(rx)?'已提示先煎药品。浸泡完成后建议先煎，再煎煮。':'浸泡完成后扫描处方，开始煎煮。', seal:'浸', rxId:rx.id });
-  }
-  if (act==='askPre' || act==='askAfter') {
-    const pre = act==='askPre';
-    if (ui.screen.variant==='pick') {
-      const names = pickedDrugs();
-      if (!names.length) { ui.inlineError='请至少选择一种药品'; render(); return; }
-      ui.draft.pickedNames = names;
-    }
-    return openConfirm(pre?'确认先煎':'确认后下', '确认完成'+(pre?'先煎':'后下')+'？', pre?'confirmPre':'confirmAfter');
   }
   if (act==='confirmPre' || act==='confirmAfter') {
     const rx = currentRx();
