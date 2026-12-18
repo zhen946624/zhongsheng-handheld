@@ -321,9 +321,11 @@
   .topbar > :last-child { justify-self: end; min-width: 0; }
   .topbar h1 { justify-self: center; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
   .topbar .nav-user {
-    display: block; max-width: 96px; height: 40px; line-height: 40px; padding: 0 8px;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; text-align: right;
+    display: flex; align-items: center; justify-content: flex-end; gap: 1px;
+    max-width: 112px; height: 40px; padding: 0 6px 0 4px; font-size: 15px; font-weight: 400;
   }
+  .topbar .nav-user span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .nav-user svg { width: 14px; height: 14px; flex: none; }
   .btn.danger { background: var(--danger); color: #fff; }
   .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
   .content { padding: 8px 16px 16px; }
@@ -742,7 +744,8 @@ function icon(name){
     machine:'<rect x="4" y="4" width="16" height="12" rx="1"/><path d="M8 20h8M9 16v4M15 16v4"/>',
     box:'<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/>',
     search:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
-    chev:'<path d="M15 5L8 12l7 7"/>'
+    chev:'<path d="M15 5L8 12l7 7"/>',
+    down:'<path d="M6 9l6 6 6-6"/>'
   };
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[name]||'')+'</svg>';
 }
@@ -917,7 +920,7 @@ function viewHome(){
   const perms = permText(user);
   return shell({
     title:'主页', back:false,
-    right:'<button type="button" class="textbtn nav-user" data-act="openProfile">'+esc(user.name)+'</button>',
+    right:'<button type="button" class="textbtn nav-user" data-act="openProfile"><span>'+esc(user.name)+'</span>'+icon('down')+'</button>',
     body:'<div class="who"><div><strong>'+esc(user.name)+'</strong><span>'+esc(user.role)+' · '+esc(user.no)+'</span></div><em>'+esc(perms)+'</em></div><p class="conn">已连接 '+esc(db.settings.host)+':'+esc(db.settings.port)+'</p><button type="button" class="scan-hero" data-act="openScan" data-ctx="home"><small>扫描处方</small><b>按状态进入下一工序</b><em>复核、浸泡、煎煮、浓缩、沉淀、收膏、打包、发药都从这里扫描。</em></button>'+grid
   });
 }
