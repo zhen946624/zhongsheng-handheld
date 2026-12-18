@@ -826,7 +826,7 @@ const QUEUE_TABS = {
   ]
 };
 function tabSpec(id){
-  const all = [].concat(QUEUE_TABS.openDispense, QUEUE_TABS.openSoakQuery, QUEUE_TABS.openSpecial);
+  const all = [].concat(QUEUE_TABS.openDispense, QUEUE_TABS.openPackShip, QUEUE_TABS.openSoakQuery, QUEUE_TABS.openSpecial);
   return all.find(t => t.id===id) || null;
 }
 function todoItems(){
@@ -915,16 +915,13 @@ function viewQueue(){
     openPackShip:{ title:'打包发药', act:'openPackShip', label:'打包发药' }
   }[card] || { title:'待办', act:'home', label:'返回主页' };
   const tabs = QUEUE_TABS[card] || [];
-  const mine = todoItems().filter(t => t.card===card).sort((a,b) => (a.tab==='ship')-(b.tab==='ship'));
-  if (card==='openPackShip') {
-    const list = mine.length ? mine.map(todoRow).join('') : '<p class="lead">暂无待打包或待发药的处方。</p>';
-    let foot = '';
-    if (allow('pack')) foot += '<button type="button" class="btn primary" data-act="openStepScan" data-step="pack">打包扫描</button>';
-    if (allow('ship')) foot += '<button type="button" class="btn '+(foot?'ghost':'primary')+'" data-act="openStepScan" data-step="ship">发药扫描</button>';
-    return shell({ title:'打包发药', back:true, body:list, foot:foot });
-  }
+  const mine = todoItems().filter(t => t.card===card);
   let tab = ui.screen.tab;
-  if (!tabs.some(t => t.id===tab)) tab = (tabs.find(t => mine.some(x => x.tab===t.id)) || tabs[0] || {}).id;
+  if (!tabs.some(t => t.id===tab)) {
+    tab = card==='openPackShip'
+      ? (tabs[0] || {}).id
+      : (tabs.find(t => mine.some(x => x.tab===t.id)) || tabs[0] || {}).id;
+  }
   const shown = mine.filter(t => t.tab===tab);
   const bar = '<div class="tabs">'+tabs.map(t => {
     const n = mine.filter(x => x.tab===t.id).length;
