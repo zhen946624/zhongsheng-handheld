@@ -702,7 +702,24 @@ function buildDb(){
     makeRx({ id:'CF20261215034', patient:'黄穗云', gender:'女', age:48, diagnosis:'风热夹湿', type:'代煎', status:'已结束煎煮', needConcentrate:true, doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'136****7731', address:'杭州市滨江区闻涛路 88 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'芦根',amount:'15g'}] }),
     makeRx({ id:'CF20261215035', patient:'马桂芳', gender:'女', age:59, diagnosis:'阴虚咳嗽', type:'代煎', status:'浓缩中', doctor:'何清和', decoctMinutes:30, theoryVolume:400, volumeBefore:400, phone:'150****3340', address:'杭州市上城区望江路 12 号', herbs:[{name:'麦冬',amount:'12g'},{name:'沙参',amount:'12g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215036', patient:'赵小禾', gender:'女', age:66, diagnosis:'精血不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'137****2208', address:'杭州市拱墅区湖墅南路 40 号', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}] }),
-    makeRx({ id:'CF20261215037', patient:'孙伯年', age:73, diagnosis:'肝肾亏虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****8812', address:'杭州市西湖区灵隐路 3 号', herbs:[{name:'龟甲',amount:'15g',tag:'先煎'},{name:'熟地黄',amount:'20g'},{name:'山茱萸',amount:'12g'}] })
+    makeRx({ id:'CF20261215037', patient:'孙伯年', age:73, diagnosis:'肝肾亏虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****8812', address:'杭州市西湖区灵隐路 3 号', herbs:[{name:'龟甲',amount:'15g',tag:'先煎'},{name:'熟地黄',amount:'20g'},{name:'山茱萸',amount:'12g'}] }),
+    makeRx({ id:'CF20261215038', patient:'叶清和', age:47, diagnosis:'肝郁气滞', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****6610', address:'杭州市西湖区学院路 6 号', herbs:[{name:'柴胡',amount:'10g'},{name:'香附',amount:'10g'},{name:'白芍',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215039', patient:'曹晚宁', gender:'女', age:29, diagnosis:'气血不足', type:'代配', status:'复核不通过', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****2281', herbs:[{name:'当归',amount:'10g'},{name:'黄芪',amount:'15g'},{name:'白芍',amount:'12g'}] }),
+    makeRx({ id:'CF20261215040', patient:'潘怀瑾', age:55, diagnosis:'肾阳虚', type:'代煎', status:'已浸泡', doctor:'顾养正', decoctMinutes:40, theoryVolume:400, phone:'133****4416', address:'杭州市拱墅区湖墅南路 7 号', herbs:[{name:'制附子',amount:'9g',tag:'先煎'},{name:'肉桂',amount:'3g'},{name:'熟地黄',amount:'15g'}], timers:{ soak:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215041', patient:'谢承泽', age:41, diagnosis:'脾胃虚弱', type:'代煎', status:'已浸泡', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'150****7721', address:'杭州市上城区南山路 16 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'甘草',amount:'6g'}], timers:{ soak:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215042', patient:'冯以迟', gender:'女', age:34, diagnosis:'胃脘胀满', type:'代煎', status:'煎煮中', machineId:'MJ-02', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'131****5502', address:'杭州市滨江区江虹路 21 号', herbs:[{name:'陈皮',amount:'9g'},{name:'砂仁',amount:'6g',tag:'后下'},{name:'甘草',amount:'6g'}], timers:{ decoct:{ start:now-6*60000, minutes:30, done:false } } }),
+    makeRx({ id:'CF20261215043', patient:'邓砚秋', gender:'女', age:39, diagnosis:'风热头痛', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'158****3308', address:'杭州市西湖区曙光路 11 号', herbs:[{name:'菊花',amount:'10g'},{name:'薄荷',amount:'6g',tag:'后下'},{name:'甘草',amount:'6g'}], timers:{ decoct:{ start:now-4*60000, minutes:30, done:false } } }),
+    makeRx({ id:'CF20261215044', patient:'蔡明川', age:62, diagnosis:'脾肾不足', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'裴景行', decoctMinutes:40, secondMinutes:20, theoryVolume:420, phone:'139****7715', address:'杭州市拱墅区大关路 18 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'熟地黄',amount:'12g'}], timers:{ decoct:{ start:now-2*H, minutes:40, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215045', patient:'姚若浓', gender:'女', age:51, diagnosis:'痰湿咳嗽', type:'代煎', status:'煎煮中', machineId:'MJ-02', doctor:'韩疏影', decoctMinutes:30, secondMinutes:15, theoryVolume:400, phone:'136****9091', address:'杭州市滨江区网商路 8 号', herbs:[{name:'半夏',amount:'9g'},{name:'陈皮',amount:'9g'},{name:'茯苓',amount:'12g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215046', patient:'卢嘉树', age:58, diagnosis:'气虚感冒', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'何清和', decoctMinutes:30, theoryVolume:380, phone:'133****2207', address:'杭州市上城区清泰街 19 号', herbs:[{name:'黄芪',amount:'15g'},{name:'防风',amount:'9g'},{name:'白术',amount:'10g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215047', patient:'白文锦', gender:'女', age:46, diagnosis:'湿热内蕴', type:'代煎', status:'二煎中', machineId:'MJ-02', secondStarted:true, doctor:'梁知夏', decoctMinutes:25, secondMinutes:15, theoryVolume:360, phone:'150****4482', address:'杭州市西湖区文三路 55 号', herbs:[{name:'黄芩',amount:'10g'},{name:'栀子',amount:'9g'},{name:'甘草',amount:'6g'}], timers:{ decoct:{ start:now-3*H, minutes:25, done:true, acked:true }, second:{ start:now-40*60000, minutes:15, done:true, acked:true } } }),
+    makeRx({ id:'CF20261215048', patient:'金启年', age:68, diagnosis:'阴虚内热', type:'代煎', status:'已结束煎煮', doctor:'裴景行', decoctMinutes:35, theoryVolume:400, phone:'137****1180', address:'杭州市拱墅区莫干山路 40 号', herbs:[{name:'生地黄',amount:'15g'},{name:'麦冬',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215049', patient:'谭守正', age:72, diagnosis:'精血亏虚', type:'膏方代煎', status:'已结束煎煮', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****6628', address:'杭州市西湖区灵隐路 12 号', herbs:[{name:'熟地黄',amount:'20g'},{name:'阿胶',amount:'12g'},{name:'枸杞子',amount:'12g'}] }),
+    makeRx({ id:'CF20261215050', patient:'侯知衡', gender:'女', age:60, diagnosis:'肝肾不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:480, phone:'158****7714', address:'杭州市上城区南山路 3 号', herbs:[{name:'龟甲',amount:'12g',tag:'先煎'},{name:'熟地黄',amount:'18g'},{name:'山药',amount:'15g'}] }),
+    makeRx({ id:'CF20261215051', patient:'龚晚宁', gender:'女', age:65, diagnosis:'气血两虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'136****3306', address:'杭州市滨江区闻涛路 16 号', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'阿胶',amount:'12g'}] }),
+    makeRx({ id:'CF20261215052', patient:'邵清和', age:69, diagnosis:'脾肾阳虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:480, phone:'131****8820', address:'杭州市拱墅区大关路 27 号', herbs:[{name:'制附子',amount:'6g',tag:'先煎'},{name:'肉桂',amount:'3g'},{name:'熟地黄',amount:'18g'}] }),
+    makeRx({ id:'CF20261215053', patient:'秦怀瑾', gender:'女', age:56, diagnosis:'阴血不足', type:'膏方代煎', status:'已收膏', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, deliver:'自取', phone:'150****2296', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}] }),
+    makeRx({ id:'CF20261215054', patient:'尹小舟', age:24, diagnosis:'少阳不和', type:'自煎', status:'已打包', doctor:'叶含章', doses:3, deliver:'自取', phone:'133****6619', printJob:{id:'DY20261215054',time:now-15*60000,copies:3}, herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'甘草',amount:'6g'}] })
   ];
   const buckets = ['01','02','03','04','05','06','07','08'].map(n => ({ id:'BK-'+n, rfid:'RFID-BK'+n, rxId:null }));
   buckets.find(b=>b.id==='BK-02').rxId = 'CF20261215009';
@@ -1266,7 +1283,7 @@ function render(){
 }
 function persist(){
   try {
-    localStorage.setItem(KEY, JSON.stringify({ v:4, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
+    localStorage.setItem(KEY, JSON.stringify({ v:5, db, userNo:user?user.no:null, visited:[...visited], btOn:ui.btOn, btScale:ui.btScale, focusId:ui.focusId }));
   } catch (e) { /* ignore quota */ }
 }
 function restore(){
@@ -1274,7 +1291,7 @@ function restore(){
     const raw = localStorage.getItem(KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.v!==4 || !data.db || !data.db.rxs) return false;
+    if (!data || data.v!==5 || !data.db || !data.db.rxs) return false;
     db = data.db;
     user = data.userNo ? (employees.find(e => e.no===data.userNo)||null) : null;
     visited = new Set(data.visited||[]);
