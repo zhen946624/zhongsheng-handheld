@@ -194,8 +194,12 @@
   .mini-seal.run { color: var(--moss); }
   .mini-seal.ok { color: var(--moss); }
   .mini-seal.bad { color: var(--cinnabar); }
-  .herbs { list-style: none; padding: 0; margin: 8px 0; }
-  .herbs li { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .herbs {
+    list-style: none; margin: 8px 0; padding: 4px 16px;
+    background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .herbs li { display: flex; gap: 8px; align-items: center; padding: 13px 0; border-bottom: 1px solid rgba(60,60,67,.12); font-size: 16px; }
+  .herbs li:last-child { border-bottom: none; }
   .herbs b { margin-left: auto; font-weight: 500; }
   .tag { font-style: normal; font-size: 11px; border: 1px solid; padding: 1px 5px; }
   .tag.pre { color: var(--cinnabar); }
