@@ -344,14 +344,25 @@
   .topbar .nav-user span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .nav-user svg { width: 14px; height: 14px; flex: none; }
   .topbar .daypick {
-    position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 1px;
-    height: 40px; padding: 0 4px 0 6px; color: #007AFF; font-size: 15px; font-weight: 400; white-space: nowrap;
+    display: flex; align-items: center; justify-content: flex-end; gap: 1px;
+    height: 40px; padding: 0 4px 0 6px; border: 0; background: transparent;
+    color: #007AFF; font-size: 15px; font-weight: 400; white-space: nowrap;
   }
   .topbar .daypick svg { width: 14px; height: 14px; flex: none; }
-  .topbar .daypick input {
-    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
-    border: 0; opacity: 0; cursor: pointer; font-size: 16px;
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 6px; }
+  .cal-nav strong { font-size: 17px; font-weight: 600; }
+  .cal-nav .iconbtn { color: #007AFF; background: transparent; border: 0; }
+  .cal-next svg { transform: scaleX(-1); }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-week span { text-align: center; font-size: 12px; color: #8E8E93; padding: 4px 0 8px; }
+  .cal-grid { padding: 0 8px 22px; }
+  .cal-grid > span { height: 44px; }
+  .cal-grid button {
+    width: 40px; height: 40px; margin: 2px auto; border: 0; border-radius: 50%;
+    background: transparent; color: #1C1C1E; font-size: 17px; font-weight: 400;
   }
+  .cal-grid button.on { background: #007AFF; color: #fff; font-weight: 600; }
+  .cal-grid button.today:not(.on) { color: #007AFF; font-weight: 600; }
   .btn.danger { background: var(--danger); color: #fff; }
   .iconbtn[data-act="back"], .textbtn { color: #007AFF; }
   .content { padding: 0 16px 16px; }
@@ -491,8 +502,31 @@ function dispenseOnDay(rx, day){
   return idDay(rx)===day;
 }
 function dayPickHtml(){
-  const day = queueDay();
-  return '<label class="daypick">'+esc(dayText(day))+icon('down')+'<input type="date" data-queue-date value="'+esc(day)+'" aria-label="选择日期"></label>';
+  const label = dayText(queueDay());
+  return '<button type="button" class="daypick" data-act="openDate" aria-label="选择日期，当前'+esc(label)+'">'+esc(label)+icon('down')+'</button>';
+}
+function shiftMonth(month, delta){
+  const parts = String(month||todayKey().slice(0,7)).split('-').map(Number);
+  const d = new Date(parts[0], parts[1]-1+delta, 1);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1);
+}
+function calendarHtml(){
+  const selected = queueDay();
+  const month = (ui.modal && ui.modal.month) || selected.slice(0,7);
+  const parts = month.split('-').map(Number);
+  const y = parts[0], m = parts[1];
+  const start = new Date(y, m-1, 1).getDay();
+  const count = new Date(y, m, 0).getDate();
+  const today = todayKey();
+  let cells = '';
+  for (let i=0;i<start;i++) cells += '<span></span>';
+  for (let d=1; d<=count; d++) {
+    const key = y+'-'+pad(m)+'-'+pad(d);
+    const cls = (key===selected?' on':'')+(key===today?' today':'');
+    cells += '<button type="button" class="cal-day'+cls+'" data-act="pickDay" data-day="'+key+'">'+d+'</button>';
+  }
+  const weeks = '日一二三四五六'.split('').map(w => '<span>'+w+'</span>').join('');
+  return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><button type="button" class="sheet-close" data-act="closeModal">取消</button><strong>选择日期</strong><button type="button" class="sheet-close" data-act="pickToday">今天</button></header><div class="cal-nav"><button type="button" class="iconbtn" data-act="calPrev" aria-label="上个月">'+icon('chev')+'</button><strong>'+y+'年'+m+'月</strong><button type="button" class="iconbtn cal-next" data-act="calNext" aria-label="下个月">'+icon('chev')+'</button></div><div class="cal-week">'+weeks+'</div><div class="cal-grid">'+cells+'</div></div></div>';
 }
 function fmt(ts){ const d=new Date(ts); return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
 function stamp(){ const d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
@@ -1318,6 +1352,7 @@ function scanItems(ctx){
 function renderModal(){
   const m = ui.modal;
   if (!m) return '';
+  if (m.type==='date') return calendarHtml();
   if (m.type==='profile') {
     const rows = [
       ['姓名', user.name],
@@ -1820,6 +1855,14 @@ function onClick(e){
   }
   if (act==='openQueue') { ui.screen={ name:'queue', card:btn.dataset.card, tab:null }; ui.inlineError=''; render(); return; }
   if (act==='queueTab') { ui.screen.tab = btn.dataset.tab; render(); return; }
+  if (act==='openDate') { ui.modal={ type:'date', month: queueDay().slice(0,7) }; render(); return; }
+  if (act==='calPrev' || act==='calNext') {
+    if (!ui.modal || ui.modal.type!=='date') return;
+    ui.modal.month = shiftMonth(ui.modal.month, act==='calNext'?1:-1);
+    render(); return;
+  }
+  if (act==='pickDay') { ui.queueDate = btn.dataset.day || todayKey(); ui.modal=null; render(); return; }
+  if (act==='pickToday') { ui.queueDate = todayKey(); ui.modal=null; render(); return; }
   if (act==='openStepScan') {
     const spec = tabSpec(btn.dataset.step);
     if (!spec) return;
@@ -2121,11 +2164,6 @@ function savePatrol(){
   showResult({ title: bad?'巡检已保存，含异常项':'巡检已保存', sub:'已同步至 Web「基础模块 / 煎药机管理」。可继续巡检下一台。', seal:'巡', lines:[m.name+' · 运行'+(rec.normal==='yes'?'正常':'异常')+' / 卫生'+(rec.clean==='yes'?'合格':'不合格')+' / '+(rec.sterile==='yes'?'已消毒':'未消毒')], actions:[{ act:'openPatrol', label:'继续巡检', primary:true }, { act:'home', label:'返回主页' }] });
 }
 document.body.addEventListener('click', onClick);
-document.body.addEventListener('change', e => {
-  if (!e.target || !e.target.hasAttribute('data-queue-date')) return;
-  ui.queueDate = e.target.value || todayKey();
-  render();
-});
 document.body.addEventListener('keydown', e => {
   if (e.key==='Enter' && e.target.dataset.enter==='scan') {
     e.preventDefault();
