@@ -1165,12 +1165,13 @@ function todoRow(t){
 }
 function viewHome(){
   const todos = todoItems();
+  const dispenseCard = {act:'openDispense', name:'配药扫描', desc:'扫描待配处方', perm:'dispense', icon:'scan'};
+  const soakCard = {act:'openSoakQuery', name:'浸泡查询', desc:'煎药桶与浸泡进度', perm:'soakQuery', icon:'drop'};
+  const specialCard = {act:'openSpecial', name:'先煎后下', desc:'煎煮、浓缩、收膏', perm:'special', icon:'flame'};
+  const showDispense = roleTabs('openDispense').length>0;
   const groups = [
-    ['调剂', [{act:'openDispense', name:'配药扫描', desc:'扫描待配处方', perm:'dispense', icon:'scan'}]],
-    ['煎煮', [
-      {act:'openSoakQuery', name:'浸泡查询', desc:'煎药桶与浸泡进度', perm:'soakQuery', icon:'drop'},
-      {act:'openSpecial', name:'先煎后下', desc:'煎煮、浓缩、收膏', perm:'special', icon:'flame'}
-    ]],
+    ['调剂', showDispense ? [dispenseCard, soakCard] : [dispenseCard]],
+    ['煎煮', showDispense ? [specialCard] : [soakCard, specialCard]],
     ['打包发药', [
       {act:'openPackShip', name:'打包发药', desc:'待打包与待发药', perm:'packShip', icon:'box'}
     ]],
