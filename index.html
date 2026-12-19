@@ -527,7 +527,7 @@ const VISITS = [
 ];
 const DECOCT_QC = ['已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包'];
 function canDecoctQc(rx){ return !!(rx && DECOCT_QC.includes(rx.status) && rx.theoryVolume); }
-const FORMULA_QC = ['已配药','复核不通过','已复核'];
+const FORMULA_QC = ['已配药','已复核'];
 function canFormulaQc(rx){ return !!(rx && FORMULA_QC.includes(rx.status) && theoryWeight(rx)>0); }
 
 const ui = { screen:{name:'login'}, modal:null, draft:{}, flash:null, result:null, focusId:null, btOn:false, btScale:null, inlineError:'', resetArm:false, remember:false, sms:null, nav:[], navSkip:false, navKey:'', navSnap:null };
@@ -693,8 +693,8 @@ function plan(rx){
   const decoctFlow = t==='代煎' || t==='膏方代煎';
   const shortPack = t==='代配' || t==='自煎' || t==='膏方自煎' || t==='膏方代配';
   const go = (perm, screen, label, extra) => ({ kind:'go', perm, screen, label, ...(extra||{}) });
-  if (s==='待配药') return go('dispense','dispense','配药');
-  if (s==='已配药' || s==='复核不通过') return go('review','review', s==='复核不通过'?'重新复核':'复核');
+  if (s==='待配药' || s==='复核不通过') return go('dispense','dispense','配药');
+  if (s==='已配药') return go('review','review','复核');
   if (s==='已复核') {
     if (shortPack) return go('pack','pack','打包');
     if (decoctFlow) return go('soak','soak','开始浸泡');
@@ -1282,7 +1282,7 @@ function viewReview(){
   if (shot) {
     foot = '<button type="button" class="btn primary" data-act="askReviewPass">复核通过</button><button type="button" class="btn ghost" data-act="reviewFail">复核不通过</button><button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
   }
-  return shell({ title: rx.status==='复核不通过'?'重新复核':'复核', back:true, body: rxInfo(rx)+cameraBox('对准已配药品拍照','已拍照留底')+errHtml(), foot });
+  return shell({ title:'复核', back:true, body: rxInfo(rx)+cameraBox('对准已配药品拍照','已拍照留底')+errHtml(), foot });
 }
 function viewBind(){
   const rx = currentRx();
@@ -1500,7 +1500,7 @@ function scanItems(ctx){
   }
   if (ctx==='qc-formula') list = list.filter(canFormulaQc);
   if (ctx==='qc-decoct') list = list.filter(canDecoctQc);
-  if (ctx==='dispense-rx') list.sort((a,b) => (a.status==='待配药'?0:1) - (b.status==='待配药'?0:1));
+  if (ctx==='dispense-rx') list.sort((a,b) => (needsDispense(a)?0:1) - (needsDispense(b)?0:1));
   return list.map(r => ({ code:r.id, title:r.patient+' · '+r.type, sub:r.status+' · '+r.id, group:'处方' }));
 }
 function openConfirm(title, message, act, facts){
@@ -1546,7 +1546,7 @@ function renderModal(){
     return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>开始浸泡</h3><p>确认后开始计时。</p>'+field('soakMinutes','浸泡时间', minutes, '分钟')+(ui.inlineError?'<p class="err">'+esc(ui.inlineError)+'</p>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="confirmSoak">确定</button></div></div></div>';
   }
   if (m.type==='reviewFail') {
-    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>复核不通过</h3><p>当前处方需要重新配方。</p><label class="field"><span>不通过原因</span><textarea data-field="failReason" rows="3" placeholder="请输入原因">'+esc(ui.draft.failReason||'')+'</textarea></label>'+(ui.inlineError?'<p class="err">'+esc(ui.inlineError)+'</p>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="reviewSubmitFail">确定</button></div></div></div>';
+    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>复核不通过</h3><p>当前处方返回上一步，需要重新配药。</p><label class="field"><span>不通过原因</span><textarea data-field="failReason" rows="3" placeholder="请输入原因">'+esc(ui.draft.failReason||'')+'</textarea></label>'+(ui.inlineError?'<p class="err">'+esc(ui.inlineError)+'</p>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="reviewSubmitFail">确定</button></div></div></div>';
   }
   if (m.type==='choice') {
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>煎煮已结束</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">代煎可以浓缩，也可以直接打包。本方未强制浓缩。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="chooseConc" data-id="'+esc(m.rxId)+'">开始浓缩</button><button type="button" class="btn ghost" data-act="choosePack" data-id="'+esc(m.rxId)+'">直接打包</button></div></div></div>';
@@ -1864,7 +1864,7 @@ function handleHome(code){
   const rx = findRx(code);
   if (!rx) return flashHome('bad','无法识别该条码');
   ui.focusId = rx.id;
-  if (rx.status==='待配药') return flashHome('bad','该处方尚未配药，请使用「配药扫描」。');
+  if (needsDispense(rx)) return flashHome('bad','该处方尚未配药，请使用「配药扫描」。');
   applyDecision(rx, plan(rx));
 }
 function tryDispense(code){
@@ -1878,7 +1878,7 @@ function tryDispense(code){
   if (ui.screen.name==='dispense' || ui.screen.name==='dup') ui.navSkip = true;
   ui.screen = { name:'dispense', step:'rx', rxId: rx.id };
   ui.focusId = rx.id;
-  if (rx.status!=='待配药') { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
+  if (!needsDispense(rx)) { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
   ui.inlineError = '';
   const flavors = (rx.herbs||[]).length;
   const weight = theoryWeight(rx);
@@ -1893,6 +1893,7 @@ function pickedDrugs(){ return [...document.querySelectorAll('[data-drug]:checke
 function addDrugs(rx, names, tag){
   names.forEach(name => { if (!rx.herbs.some(h => h.name===name)) rx.herbs.push({ name, amount:'适量', tag }); });
 }
+function needsDispense(rx){ return !!(rx && (rx.status==='待配药' || rx.status==='复核不通过')); }
 function rewindToDispense(rx){
   freeBucket(rx);
   rx.bucketId = null; rx.machineId = null; rx.status = '待配药';
@@ -2045,7 +2046,7 @@ function handleStep(code, step){
   if (step==='pre') return openPre(rx);
   if (step==='after') return openAfter(rx);
   if (p.kind==='wait' && todoTab(p)===step) return reopen(rx.patient+'的'+p.label+'尚未结束，'+remainText(rx, p.waitKey));
-  if (rx.status==='待配药') return openDispense(rx.id);
+  if (needsDispense(rx)) return openDispense(rx.id);
   if (p.kind==='go' && p.perm && !allow(p.perm) && p.alt && (!p.altPerm || allow(p.altPerm))) return openPlanned(rx, p.altScreen);
   return applyDecision(rx, p);
 }
@@ -2170,7 +2171,7 @@ function onClick(e){
       if (alt && alt.altScreen==='pre') return allow('preDecoct') ? openPre(rx) : flashHome('bad', noPerm('preDecoct'));
       if (alt && alt.altScreen==='after') return allow('afterAdd') ? openAfter(rx) : flashHome('bad', noPerm('afterAdd'));
     }
-    if (rx.status==='待配药') return openDispense(rx.id);
+    if (needsDispense(rx)) return openDispense(rx.id);
     const p = plan(rx);
     if (p.kind==='go' && p.perm && !allow(p.perm) && p.alt && allow(p.altPerm)) return openPlanned(rx, p.altScreen);
     return applyDecision(rx, p);
@@ -2185,12 +2186,12 @@ function onClick(e){
   if (act==='continueRx') {
     const rx = findRx(id); if (!rx) return;
     ui.focusId = rx.id;
-    if (rx.status==='待配药') return openDispense(rx.id);
+    if (needsDispense(rx)) return openDispense(rx.id);
     return applyDecision(rx, plan(rx));
   }
   if (act==='commitDispense') {
     const rx = currentRx();
-    if (!rx || rx.status!=='待配药') { ui.modal=null; ui.inlineError='该处方当前不能配药'; render(); return; }
+    if (!needsDispense(rx)) { ui.modal=null; ui.inlineError='该处方当前不能配药'; render(); return; }
     rx.status = '已配药';
     log(rx, '配药', ui.draft.empName||(user&&user.name)||'', '配药完成');
     mark('dispense');
@@ -2224,10 +2225,11 @@ function onClick(e){
       if (!reason) { ui.inlineError='请填写不通过原因'; ui.modal={ type:'reviewFail' }; render(); return; }
       rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'不通过 · '+reason });
       rewindToDispense(rx);
-      log(rx,'复核',user.name,'不通过 · '+reason+'，需重新配方');
+      rx.status = '复核不通过';
+      log(rx,'复核',user.name,'不通过 · '+reason+'，返回上一步配药');
       mark('review');
       ui.modal = null;
-      return showResult({ title:'复核不通过', sub:'当前处方需要重新配方。', seal:'驳', rxId:rx.id });
+      return showResult({ title:'复核不通过', sub:'已返回上一步，请重新配药。', seal:'驳', rxId:rx.id });
     }
     rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'复核通过' });
     rx.status='已复核'; log(rx,'复核',user.name,'复核通过');
