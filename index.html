@@ -881,7 +881,8 @@ function buildDb(){
         {action:'复核',operator:'苏清和',detail:'复核通过',time:now-2*H},
         {action:'打包',operator:'马文锦',detail:'已发送打印任务 DY20261215018',time:now-40*60000}
       ] }),
-    makeRx({ id:'CF20261215021', patient:'沈若兰', gender:'女', age:42, diagnosis:'肝郁脾虚', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****2201', address:'杭州市西湖区曙光路 42 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'白术',amount:'10g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215021', patient:'沈若兰', gender:'女', age:42, diagnosis:'肝郁脾虚', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****2201', address:'杭州市西湖区曙光路 42 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'白术',amount:'10g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}],
+      logs:[{action:'配药',operator:'林晚宁',detail:'配药完成',time:now-2*H}] }),
     makeRx({ id:'CF20261215022', patient:'钱小满', gender:'女', age:31, diagnosis:'气血两虚', type:'代配', status:'已配药', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****7780', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'党参',amount:'12g'}],
       qc:[{kind:'配方抽检',pass:false,detail:'实际 46g / 理论 42g，偏差 9.5%，药味 3',action:'补药',operator:'李衡',time:now-50*60000}],
       logs:[
@@ -890,7 +891,17 @@ function buildDb(){
         {action:'补药',operator:'林晚宁',detail:'抽检不合格，补药后需重新复核',time:now-40*60000}
       ] }),
     makeRx({ id:'CF20261215023', patient:'罗晓棠', gender:'女', age:27, diagnosis:'少阳不和', type:'自煎', status:'已复核', doctor:'叶含章', doses:3, deliver:'自取', phone:'131****4412', herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'半夏',amount:'9g'}] }),
-    makeRx({ id:'CF20261215024', patient:'韩清和', age:61, diagnosis:'痰湿中阻', type:'代煎', status:'已结束浓缩', doctor:'梁知夏', decoctMinutes:30, theoryVolume:360, volumeBefore:360, volumeAfter:180, phone:'139****6620', address:'杭州市拱墅区湖墅南路 18 号', herbs:[{name:'陈皮',amount:'9g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215024', patient:'韩清和', age:61, diagnosis:'痰湿中阻', type:'代煎', status:'已结束浓缩', doctor:'梁知夏', decoctMinutes:30, theoryVolume:360, volumeBefore:360, volumeAfter:180, phone:'139****6620', address:'杭州市拱墅区湖墅南路 18 号', herbs:[{name:'陈皮',amount:'9g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}],
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-8*H},
+        {action:'复核',operator:'苏清和',detail:'复核通过',time:now-7.5*H},
+        {action:'开始浸泡',operator:'陈砚秋',detail:'预计 30 分钟',time:now-7*H},
+        {action:'浸泡完成',operator:'系统',detail:'计时已到',time:now-6.5*H},
+        {action:'开始煎煮',operator:'陈砚秋',detail:'头煎 30 分钟',time:now-6*H},
+        {action:'结束煎煮',operator:'陈砚秋',detail:'煎煮完成',time:now-5*H},
+        {action:'开始浓缩',operator:'陈砚秋',detail:'浓缩前 360ml',time:now-4.5*H},
+        {action:'结束浓缩',operator:'陈砚秋',detail:'360ml → 180ml',time:now-4*H}
+      ] }),
     makeRx({ id:'CF20261215025', patient:'方小舟', age:38, diagnosis:'风寒束表', type:'代煎', status:'已打包', doctor:'韩疏影', decoctMinutes:30, theoryVolume:400, deliver:'配送', phone:'158****9033', address:'杭州市滨江区网商路 66 号', printJob:{id:'DY20261215025',time:now-20*60000,copies:7}, herbs:[{name:'荆芥',amount:'9g'},{name:'防风',amount:'9g'},{name:'羌活',amount:'9g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215026', patient:'江晚宁', gender:'女', age:49, diagnosis:'阴虚火旺', type:'代煎', status:'已复核', doctor:'裴景行', decoctMinutes:40, theoryVolume:400, phone:'133****7712', address:'杭州市上城区南山路 8 号', herbs:[{name:'知母',amount:'10g'},{name:'黄柏',amount:'9g'},{name:'熟地黄',amount:'15g'},{name:'山药',amount:'12g'}] }),
     makeRx({ id:'CF20261215027', patient:'周以宁', gender:'女', age:36, diagnosis:'脾虚湿困', type:'代煎', status:'已复核', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'150****2284', address:'杭州市西湖区文三路 90 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'甘草',amount:'6g'}] }),
@@ -1020,8 +1031,9 @@ function rxInfo(rx){
   return slip(rx)+herbList(rx.herbs);
 }
 function timeline(rx){
-  if (!rx.logs.length) return '';
-  return '<h2 class="sec">工序记录</h2><ol class="time">'+rx.logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
+  const logs = (rx.logs||[]).filter(l => l.action!=='配方抽检' && l.action!=='煎药抽检' && l.action!=='补药');
+  if (!logs.length) return '';
+  return '<h2 class="sec">工序记录</h2><ol class="time">'+logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
 }
 function errHtml(){ return ui.inlineError ? '<p class="err">'+esc(ui.inlineError)+'</p>' : ''; }
 function flashHtml(){
