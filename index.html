@@ -884,11 +884,11 @@ function buildDb(){
     makeRx({ id:'CF20261215021', patient:'沈若兰', gender:'女', age:42, diagnosis:'肝郁脾虚', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****2201', address:'杭州市西湖区曙光路 42 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'白术',amount:'10g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}],
       logs:[{action:'配药',operator:'林晚宁',detail:'配药完成',time:now-2*H}] }),
     makeRx({ id:'CF20261215022', patient:'钱小满', gender:'女', age:31, diagnosis:'气血两虚', type:'代配', status:'已配药', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****7780', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'党参',amount:'12g'}],
-      qc:[{kind:'配方抽检',pass:false,detail:'实际 46g / 理论 42g，偏差 9.5%，药味 3',action:'补药',operator:'李衡',time:now-50*60000}],
+      qc:[{kind:'配方抽检',pass:false,detail:'实际 46g / 理论 42g，偏差 9.5%，药味 3',action:'配药',operator:'李衡',time:now-50*60000}],
       logs:[
         {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-3*H},
-        {action:'配方抽检',operator:'李衡',detail:'不合格，补药',time:now-50*60000},
-        {action:'补药',operator:'林晚宁',detail:'抽检不合格，补药后需重新复核',time:now-40*60000}
+        {action:'配方抽检',operator:'李衡',detail:'不合格，配药',time:now-50*60000},
+        {action:'补药',operator:'林晚宁',detail:'抽检不合格，配药后需重新复核',time:now-40*60000}
       ] }),
     makeRx({ id:'CF20261215023', patient:'罗晓棠', gender:'女', age:27, diagnosis:'少阳不和', type:'自煎', status:'已复核', doctor:'叶含章', doses:3, deliver:'自取', phone:'131****4412', herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'半夏',amount:'9g'}] }),
     makeRx({ id:'CF20261215024', patient:'韩清和', age:61, diagnosis:'痰湿中阻', type:'代煎', status:'已结束浓缩', doctor:'梁知夏', decoctMinutes:30, theoryVolume:360, volumeBefore:360, volumeAfter:180, phone:'139****6620', address:'杭州市拱墅区湖墅南路 18 号', herbs:[{name:'陈皮',amount:'9g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}],
@@ -1437,6 +1437,9 @@ function viewShip(){
   const rx = currentRx();
   return shell({ title:'发药', back:true, body: rxInfo(rx)+'<dl class="kv"><div><dt>取药方式</dt><dd>'+esc(rx.deliver)+'</dd></div><div><dt>电话</dt><dd>'+esc(rx.phone||'—')+'</dd></div><div><dt>地址</dt><dd>'+esc(rx.address||'到店自取')+'</dd></div><div><dt>数量</dt><dd>'+rx.doses+(rx.doseUnit||'剂')+'</dd></div></dl><p class="lead">核对患者、数量和标签后再发药。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askShip">核对并发药</button>' });
 }
+function qcActionLabel(action){
+  return action==='补药' ? '配药' : action;
+}
 function qcRecords(kind){
   const rows = [];
   db.rxs.forEach(rx => (rx.qc||[]).forEach(q => { if (q.kind===kind) rows.push({ rx, q }); }));
@@ -1447,7 +1450,7 @@ function qcRecordList(kind){
   const rows = qcRecords(kind);
   if (!rows.length) return '<p class="lead">还没有'+kind+'记录。扫描处方后，结果会留在这里。</p>';
   return rows.map(({rx,q}) => {
-    const mark = q.pass ? '合格' : '不合格'+(q.action ? ' · '+q.action : '');
+    const mark = q.pass ? '合格' : '不合格'+(q.action ? ' · '+qcActionLabel(q.action) : '');
     return '<div class="todo"><button type="button" class="todo-main" data-act="goQuery" data-id="'+esc(rx.id)+'"><b>'+esc(rx.patient)+'</b><small>'+esc(rx.type)+' · '+esc(rx.status)+' · '+esc(fmt(q.time))+' · '+esc(q.operator||'')+'</small><small class="todo-detail">'+esc(q.detail||'')+'</small> <em'+(q.pass?'':' class="is-bad"')+'>'+esc(mark)+'</em></button></div>';
   }).join('');
 }
@@ -1489,7 +1492,7 @@ function viewQuery(){
   const rx = currentRx();
   if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条形码或二维码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qcRows = (rx.qc||[]).slice().sort((a,b) => (b.time||0) - (a.time||0));
-  const qc = qcRows.length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+qcRows.map(q => '<li class="qc-item"><div class="qc-who"><span class="qc-name">'+esc(q.operator||'')+'</span><span>'+esc(q.time?fmt(q.time):'')+'</span></div><span class="qc-result">'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(q.action):'')+'</span><span class="qc-detail">'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
+  const qc = qcRows.length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+qcRows.map(q => '<li class="qc-item"><div class="qc-who"><span class="qc-name">'+esc(q.operator||'')+'</span><span>'+esc(q.time?fmt(q.time):'')+'</span></div><span class="qc-result">'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(qcActionLabel(q.action)):'')+'</span><span class="qc-detail">'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
   const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><div class="shot-frame">'+esc(p.kind)+'</div><figcaption>'+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
   const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
   const latestQc = qcRows[0];
@@ -1589,7 +1592,7 @@ function renderModal(){
     return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">实际 '+esc(m.actual)+' ml，理论 '+esc(m.theory)+' ml，偏差 '+Number(m.dev).toFixed(1)+'%。请选择处理方式。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="qcHandle" data-handle="conc">浓缩</button><button type="button" class="btn ghost" data-act="qcHandle" data-handle="redecoct">重煎</button></div></div></div>';
   }
   if (m.type==='qcFormula') {
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">'+esc(m.reason)+'。实际 '+esc(m.actual)+' g / 理论 '+esc(m.theory)+' g，药味 '+esc(m.flavors)+'。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="formulaHandle" data-handle="redeploy">重新调配</button><button type="button" class="btn ghost" data-act="formulaHandle" data-handle="supplement">补药</button></div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>不合格处理</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><p class="sheet-tip">'+esc(m.reason)+'。实际 '+esc(m.actual)+' g / 理论 '+esc(m.theory)+' g，药味 '+esc(m.flavors)+'。</p><div class="sheet-foot" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn primary" data-act="formulaHandle" data-handle="redeploy">重新调配</button><button type="button" class="btn ghost" data-act="formulaHandle" data-handle="supplement">配药</button></div></div></div>';
   }
   if (m.type==='bt') {
     const scales = SCALES.map(s => '<button type="button" class="scan-row" data-act="connectScale" data-id="'+esc(s.id)+'"><b>'+esc(s.name)+'</b><small>'+esc(s.place)+' · '+esc(s.id)+'</small></button>').join('');
@@ -2655,15 +2658,15 @@ function saveFormula(){
 }
 function applyFormulaHandle(handle){
   const m = ui.modal; const rx = findRx(m.rxId);
-  rx.qc.push({ kind:'配方抽检', pass:false, detail:'实际 '+m.actual+'g / 理论 '+m.theory+'g，药味 '+m.flavors, action: handle==='redeploy'?'重新调配':'补药', operator:user.name, time:Date.now() });
+  rx.qc.push({ kind:'配方抽检', pass:false, detail:'实际 '+m.actual+'g / 理论 '+m.theory+'g，药味 '+m.flavors, action: handle==='redeploy'?'重新调配':'配药', operator:user.name, time:Date.now() });
   if (handle==='redeploy') {
     rewindToDispense(rx);
     log(rx,'配方抽检',user.name,'不合格，重新调配'); mark('formulaQc');
     return showResult({ title:'已退回重新调配', sub:'处方回到待配药。结果将同步至 Web 配方抽检。', seal:'检', rxId:rx.id, actions:[{ act:'openFormulaQc', label:'继续抽检', primary:true }] });
   }
   pullToReview(rx);
-  log(rx,'补药',user.name,'抽检不合格，补药后需重新复核'); mark('formulaQc');
-  showResult({ title:'已登记补药', sub:'处方回到已配药，需要重新复核。', seal:'补', rxId:rx.id, actions:[{ act:'openFormulaQc', label:'继续抽检', primary:true }] });
+  log(rx,'补药',user.name,'抽检不合格，配药后需重新复核'); mark('formulaQc');
+  showResult({ title:'已登记配药', sub:'处方回到已配药，需要重新复核。', seal:'配', rxId:rx.id, actions:[{ act:'openFormulaQc', label:'继续抽检', primary:true }] });
 }
 function savePatrol(){
   const m = db.machines.find(x => x.id===ui.screen.machineId);
