@@ -1555,7 +1555,7 @@ function renderModal(){
   }
   if (m.type==='bt') {
     const scales = SCALES.map(s => '<button type="button" class="scan-row" data-act="connectScale" data-id="'+esc(s.id)+'"><b>'+esc(s.name)+'</b><small>'+esc(s.place)+' · '+esc(s.id)+'</small></button>').join('');
-    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>蓝牙</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><div class="sheet-list"><p class="lead">手册要求先打开蓝牙，再选择电子秤配对。</p><button type="button" class="btn '+(ui.btOn?'primary':'ghost')+'" data-act="toggleBt">'+(ui.btOn?'蓝牙已开启':'打开蓝牙')+'</button>'+scales+errHtml()+'</div></div></div>';
+    return '<div class="overlay" data-act="closeModal"><div class="sheet"><header><strong>蓝牙</strong><button type="button" class="sheet-close" data-act="closeModal">关闭</button></header><div class="sheet-list"><p class="lead">先打开蓝牙，再选择电子秤配对。</p><button type="button" class="btn '+(ui.btOn?'primary':'ghost')+'" data-act="toggleBt">'+(ui.btOn?'蓝牙已开启':'打开蓝牙')+'</button>'+scales+errHtml()+'</div></div></div>';
   }
   return '';
 }
