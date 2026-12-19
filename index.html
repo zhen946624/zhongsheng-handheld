@@ -532,7 +532,7 @@ function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMon
 function queueDay(){ return ui.queueDate || todayKey(); }
 function idDay(rx){ const m=String(rx&&rx.id||'').match(/CF(\d{4})(\d{2})(\d{2})/); return m ? m[1]+'-'+m[2]+'-'+m[3] : ''; }
 function dayText(key){ const p=String(key||'').split('-'); return p.length<3 ? '' : (Number(p[1])+'月'+Number(p[2])+'日'); }
-const DATED_QUEUE = { openDispense:1, openSoakQuery:1, openSpecial:1 };
+const DATED_QUEUE = { openDispense:1, openSoakQuery:1, openSpecial:1, openConcPaste:1 };
 const DATED_STEPS = { dispense:1, review:1, soak:1, pre:1, decoct:1, after:1, second:1, end:1, conc:1, settle:1, paste:1 };
 function queueItemOnDay(rx, day){
   if (!rx) return false;
@@ -597,8 +597,12 @@ function queueTitle(card){
   if (card==='openSpecial') {
     if (ids.length===1) return ids[0]==='end' ? '结束煎煮' : roleTabs(card)[0].label;
     if (ids.every(id => id==='decoct' || id==='second')) return '煎煮';
-    if (ids.every(id => id==='settle' || id==='paste')) return '收膏';
     return '先煎后下';
+  }
+  if (card==='openConcPaste') {
+    if (ids.length===1) return roleTabs(card)[0].label;
+    if (ids.every(id => id==='settle' || id==='paste')) return '收膏';
+    return '浓缩收膏';
   }
   return '待办';
 }
@@ -612,6 +616,12 @@ function cardFace(item){
       return { name: tab.id==='end' ? '结束煎煮' : tab.label, desc: tab.btn };
     }
     if (ids.every(id => id==='decoct' || id==='second')) return { name:'煎煮', desc:'煎煮与二煎' };
+  }
+  if (item.act==='openConcPaste') {
+    if (ids.length===1) {
+      const tab = roleTabs(item.act)[0];
+      return { name: tab.label, desc: tab.btn };
+    }
     if (ids.every(id => id==='settle' || id==='paste')) return { name:'收膏', desc:'沉淀与收膏' };
   }
   return { name:item.name, desc:item.desc };
@@ -1072,6 +1082,8 @@ function todoCard(p){
   if (p.screen==='pack' || p.screen==='ship') return 'openPackShip';
   if (todoModule(p)==='调剂') return 'openDispense';
   if (p.screen==='bind' || p.screen==='soak' || p.waitKey==='soak' || p.perm==='bind' || p.perm==='soak') return 'openSoakQuery';
+  const tab = todoTab(p);
+  if (tab==='conc' || tab==='settle' || tab==='paste') return 'openConcPaste';
   return 'openSpecial';
 }
 function todoTab(p){
@@ -1113,14 +1125,16 @@ const QUEUE_TABS = {
     {id:'decoct',label:'煎煮',btn:'煎煮扫描',act:'openStepScan',perm:'decoct'},
     {id:'after',label:'后下',btn:'后下扫描',act:'openStepScan',perm:'afterAdd'},
     {id:'second',label:'二煎',btn:'二煎扫描',act:'openStepScan',perm:'decoct'},
-    {id:'end',label:'结束',btn:'结束煎煮',act:'openStepScan',perm:'endDecoct'},
+    {id:'end',label:'结束',btn:'结束煎煮',act:'openStepScan',perm:'endDecoct'}
+  ],
+  openConcPaste:[
     {id:'conc',label:'浓缩',btn:'浓缩扫描',act:'openStepScan',perm:'concentrate'},
     {id:'settle',label:'沉淀',btn:'沉淀扫描',act:'openStepScan'},
     {id:'paste',label:'收膏',btn:'收膏扫描',act:'openStepScan',perm:'paste'}
   ]
 };
 function tabSpec(id){
-  const all = [].concat(QUEUE_TABS.openDispense, QUEUE_TABS.openPackShip, QUEUE_TABS.openSoakQuery, QUEUE_TABS.openSpecial);
+  const all = [].concat(QUEUE_TABS.openDispense, QUEUE_TABS.openPackShip, QUEUE_TABS.openSoakQuery, QUEUE_TABS.openSpecial, QUEUE_TABS.openConcPaste);
   return all.find(t => t.id===id) || null;
 }
 function todoItems(){
@@ -1167,11 +1181,12 @@ function viewHome(){
   const todos = todoItems();
   const dispenseCard = {act:'openDispense', name:'配药扫描', desc:'扫描待配处方', perm:'dispense', icon:'scan'};
   const soakCard = {act:'openSoakQuery', name:'浸泡查询', desc:'煎药桶与浸泡进度', perm:'soakQuery', icon:'drop'};
-  const specialCard = {act:'openSpecial', name:'先煎后下', desc:'煎煮、浓缩、收膏', perm:'special', icon:'flame'};
+  const specialCard = {act:'openSpecial', name:'先煎后下', desc:'先煎、煎煮、后下', perm:'special', icon:'flame'};
+  const finishCard = {act:'openConcPaste', name:'浓缩收膏', desc:'浓缩、沉淀、收膏', perm:'special', icon:'beaker'};
   const showDispense = roleTabs('openDispense').length>0;
   const groups = [
     ['调剂', showDispense ? [dispenseCard, soakCard] : [dispenseCard]],
-    ['煎煮', showDispense ? [specialCard] : [soakCard, specialCard]],
+    ['煎煮', showDispense ? [specialCard, finishCard] : [specialCard, finishCard, soakCard]],
     ['打包发药', [
       {act:'openPackShip', name:'打包发药', desc:'待打包与待发药', perm:'packShip', icon:'box'}
     ]],
@@ -1182,7 +1197,7 @@ function viewHome(){
     ]],
     ['查询', [{act:'openQuery', name:'处方查询', desc:'全程工序记录', perm:'query', icon:'search'}]]
   ];
-  const queued = { openDispense:1, openSpecial:1, openSoakQuery:1, openPackShip:1 };
+  const queued = { openDispense:1, openSpecial:1, openConcPaste:1, openSoakQuery:1, openPackShip:1 };
   const grid = groups.map(([g, items]) => {
     const shown = items.filter(item => {
       if (item.act==='openSoakQuery') return allow('soakQuery');
@@ -1212,6 +1227,7 @@ function viewQueue(){
   const meta = {
     openDispense:{ title:'配药扫描', act:'openDispense', label:'配药扫描' },
     openSpecial:{ title:'先煎后下', act:'openSpecial', label:'先煎后下' },
+    openConcPaste:{ title:'浓缩收膏', act:'openConcPaste', label:'浓缩收膏' },
     openSoakQuery:{ title:'浸泡查询', act:'openSoakQuery', label:'浸泡查询' },
     openPackShip:{ title:'打包发药', act:'openPackShip', label:'打包发药' }
   }[card] || { title:'待办', act:'home', label:'返回主页' };
