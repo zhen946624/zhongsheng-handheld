@@ -1463,7 +1463,8 @@ function viewResult(){
   const rx = r.rxId ? findRx(r.rxId) : null;
   const lines = (r.lines||[]).length ? '<ul class="herbs">'+r.lines.map(x => '<li><span>'+esc(x)+'</span></li>').join('')+'</ul>' : '';
   const next = rx ? nextStepControl(rx) : '';
-  const acts = (r.actions||[]).map(a => '<button type="button" class="btn '+(a.primary && !next ?'primary':'ghost')+'" data-act="'+esc(a.act)+'"'+(a.id?' data-id="'+esc(a.id)+'"':'')+'>'+esc(a.label)+'</button>').join('');
+  const nextBtn = next.indexOf('<button')>=0;
+  const acts = (r.actions||[]).map(a => '<button type="button" class="btn '+(a.primary && !nextBtn ?'primary':'ghost')+'" data-act="'+esc(a.act)+'"'+(a.id?' data-id="'+esc(a.id)+'"':'')+'>'+esc(a.label)+'</button>').join('');
   return shell({ title:'操作结果', back:true, body:'<div class="result-hero"><div class="big-seal">'+esc(r.seal||'成')+'</div><h2>'+esc(r.title)+'</h2><p class="lead">'+esc(r.sub||'')+'</p></div>'+(rx?slip(rx):'')+(r.extra||'')+lines, foot: next+acts });
 }
 
@@ -2462,8 +2463,8 @@ function onClick(e){
   }
   if (act==='openSpecial') { if (!allowSpecial()) return flashHome('bad','当前工号没有先煎或后下权限'); ui.screen={name:'special'}; ui.inlineError=''; render(); return; }
   if (act==='openSoakQuery') { if (!allow('soakQuery')) return flashHome('bad', noPerm('soakQuery')); mark('soakQuery'); ui.screen={name:'soakQuery'}; render(); return; }
-  if (act==='openDecoctQc') { if (!allow('decoctQc')) return flashHome('bad', noPerm('decoctQc')); ui.screen={name:'decoctQc', rxId:null}; ui.inlineError=''; render(); return; }
-  if (act==='openFormulaQc') { if (!allow('formulaQc')) return flashHome('bad', noPerm('formulaQc')); ui.screen={name:'formulaQc', rxId:null}; ui.inlineError=''; render(); return; }
+  if (act==='openDecoctQc') { if (!allow('decoctQc')) return flashHome('bad', noPerm('decoctQc')); ui.draft={}; ui.screen={name:'decoctQc', rxId:null}; ui.inlineError=''; render(); return; }
+  if (act==='openFormulaQc') { if (!allow('formulaQc')) return flashHome('bad', noPerm('formulaQc')); ui.draft={}; ui.screen={name:'formulaQc', rxId:null}; ui.inlineError=''; render(); return; }
   if (act==='openPatrol') {
     if (!allow('patrol')) return flashHome('bad', noPerm('patrol'));
     ui.screen={name:'patrol'}; ui.inlineError=''; render(); return;
@@ -2566,7 +2567,7 @@ function saveDecoctQc(){
     }
     rx.qc.push({ kind:'煎药抽检', pass:true, detail:'实际 '+actual+'ml / 理论 '+theory+'ml，偏差 '+dev.toFixed(1)+'%', operator:user.name, time:Date.now() });
     log(rx,'煎药抽检',user.name,'合格'); mark('decoctQc');
-    return showResult({ title:'煎药抽检已保存', sub:'合格。结果将同步至 Web「业务管理 / 抽检列表 / 煎药抽检」。', seal:'检', rxId:rx.id });
+    return showResult({ title:'煎药抽检已保存', sub:'合格。结果将同步至 Web「业务管理 / 抽检列表 / 煎药抽检」。', seal:'检', rxId:rx.id, actions:[{ act:'openDecoctQc', label:'继续抽检', primary:true }] });
   }
   ui.modal = { type:'qcDecoct', rxId:rx.id, actual, theory, dev };
   render();
@@ -2581,7 +2582,7 @@ function applyDecoctHandle(handle){
     if (rx.timers) { rx.timers.decoct=null; rx.timers.second=null; rx.timers.conc=null; rx.timers.settle=null; }
     rx.status = rx.didPre ? '已先煎' : '已浸泡';
     log(rx,'煎药抽检',user.name,'不合格，退回重煎'); mark('decoctQc');
-    return showResult({ title:'已退回重煎', sub:'处方回到浸泡完成之后，请重新开始煎煮。', seal:'煎', rxId:rx.id });
+    return showResult({ title:'已退回重煎', sub:'处方回到浸泡完成之后，请重新开始煎煮。', seal:'煎', rxId:rx.id, actions:[{ act:'openDecoctQc', label:'继续抽检', primary:true }] });
   }
   rx.forceConcentrate = true; rx.concPath = 'yes';
   if (['已结束煎煮','已结束浓缩','浓缩中','已打包','已发药','沉淀中','已结束沉淀','已收膏'].includes(rx.status) && rx.status!=='浓缩中') {
@@ -2591,7 +2592,7 @@ function applyDecoctHandle(handle){
   log(rx,'煎药抽检',user.name,'不合格，转浓缩'); mark('decoctQc');
   const next = plan(rx);
   const sub = next.screen==='concStart' ? '下一工序 · 开始浓缩。' : (next.screen==='concEnd' ? '下一工序 · 结束浓缩。' : '请先完成本段煎煮，结束后进入浓缩。');
-  showResult({ title:'已登记浓缩', sub: sub+'结果将同步至 Web 煎药抽检。', seal:'浓', rxId:rx.id });
+  showResult({ title:'已登记浓缩', sub: sub+'结果将同步至 Web 煎药抽检。', seal:'浓', rxId:rx.id, actions:[{ act:'openDecoctQc', label:'继续抽检', primary:true }] });
 }
 function saveFormula(){
   const rx = currentRx();
@@ -2607,7 +2608,7 @@ function saveFormula(){
   if (weightOk && flavorOk) {
     rx.qc.push({ kind:'配方抽检', pass:true, detail:'实际 '+actual+'g / 理论 '+theory+'g，偏差 '+dev.toFixed(1)+'%，药味 '+flavors, operator:user.name, time:Date.now() });
     log(rx,'配方抽检',user.name,'合格'); mark('formulaQc');
-    return showResult({ title:'配方抽检已保存', sub:'合格。结果将同步至 Web「业务管理 / 抽检列表 / 配方抽检」。', seal:'检', rxId:rx.id });
+    return showResult({ title:'配方抽检已保存', sub:'合格。结果将同步至 Web「业务管理 / 抽检列表 / 配方抽检」。', seal:'检', rxId:rx.id, actions:[{ act:'openFormulaQc', label:'继续抽检', primary:true }] });
   }
   ui.modal = { type:'qcFormula', rxId:rx.id, actual, theory, flavors, dev, reason: !weightOk?'总药量超出 ±2%':'药味数与处方不符' };
   render();
@@ -2618,11 +2619,11 @@ function applyFormulaHandle(handle){
   if (handle==='redeploy') {
     rewindToDispense(rx);
     log(rx,'配方抽检',user.name,'不合格，重新调配'); mark('formulaQc');
-    return showResult({ title:'已退回重新调配', sub:'处方回到待配药。结果将同步至 Web 配方抽检。', seal:'检', rxId:rx.id });
+    return showResult({ title:'已退回重新调配', sub:'处方回到待配药。结果将同步至 Web 配方抽检。', seal:'检', rxId:rx.id, actions:[{ act:'openFormulaQc', label:'继续抽检', primary:true }] });
   }
   pullToReview(rx);
   log(rx,'补药',user.name,'抽检不合格，补药后需重新复核'); mark('formulaQc');
-  showResult({ title:'已登记补药', sub:'处方回到已配药，需要重新复核。', seal:'补', rxId:rx.id });
+  showResult({ title:'已登记补药', sub:'处方回到已配药，需要重新复核。', seal:'补', rxId:rx.id, actions:[{ act:'openFormulaQc', label:'继续抽检', primary:true }] });
 }
 function savePatrol(){
   const m = db.machines.find(x => x.id===ui.screen.machineId);
