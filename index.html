@@ -726,6 +726,7 @@ function applicability(rx, key){
   if (key==='after') return (rx.didAfter || rx.forceAfter || hasTag(rx,'后下')) ? 'yes' : 'no';
   if (key==='second') return rx.secondMinutes>0 ? 'yes' : 'no';
   if (key==='conc') {
+    if (rx.type==='膏方代煎') return (rx.forceConcentrate || rx.concPath==='yes' || rx.status==='浓缩中' || rx.status==='已结束浓缩') ? 'yes' : 'no';
     if (rx.type!=='代煎') return 'no';
     if (rx.concPath==='no') return 'no';
     if (rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes') return 'yes';
@@ -751,8 +752,16 @@ function flowLine(type){
   const names = { pre:'先煎（有则做）', after:'后下（有则做）', second:'二煎（有时间则做）', conc:'浓缩（可选）', pack:'打包打印' };
   return (FLOW[type]||[]).map(key => names[key] || STEP_LABEL[key]).join(' → ');
 }
+function flowOf(rx){
+  const flow = (FLOW[rx.type] || FLOW['代煎']).slice();
+  if (rx.type==='膏方代煎' && applicability(rx, 'conc')==='yes') {
+    const at = flow.indexOf('settle');
+    flow.splice(at<0 ? flow.length : at, 0, 'conc');
+  }
+  return flow;
+}
 function stepStates(rx){
-  const flow = FLOW[rx.type] || FLOW['代煎'];
+  const flow = flowOf(rx);
   const cur = cursorKey(rx);
   const ci = cur==='done' ? flow.length : Math.max(0, flow.indexOf(cur));
   return flow.map((key, index) => {
@@ -1602,6 +1611,12 @@ function flashHome(tone, text, extra){
   ui.screen = { name: user ? 'home' : 'login' };
   render();
 }
+function flashStay(tone, text, extra){
+  ui.flash = Object.assign({ tone, text }, extra||{});
+  ui.inlineError = '';
+  ui.modal = null;
+  render();
+}
 function goBack(){
   ui.flash = null;
   ui.modal = null;
@@ -1645,7 +1660,8 @@ function showResult(o){
   ui.flash = null;
   if (o.rxId) ui.focusId = o.rxId;
   const finished = { dispense:1, dup:1, review:1, bind:1, soak:1, pre:1, after:1, decoct:1, second:1, end:1, concStart:1, concEnd:1, settle:1, settleBegin:1, paste:1, pack:1, ship:1, decoctQc:1, formulaQc:1, patrol:1 };
-  if (finished[ui.screen.name]) ui.navSkip = true;
+  if (finished[ui.screen.name] || ui.screen.name==='result') ui.navSkip = true;
+  while (ui.nav.length && ui.nav[ui.nav.length-1].screen && ui.nav[ui.nav.length-1].screen.name==='result') ui.nav.pop();
   ui.screen = { name:'result', rxId:o.rxId||null };
   render();
 }
@@ -1702,17 +1718,17 @@ function openPaste(rx){ ui.focusId=rx.id; ui.screen={name:'paste', rxId:rx.id}; 
 function openPack(rx){ ui.focusId=rx.id; ui.draft={ shot:false }; ui.screen={name:'pack', rxId:rx.id}; ui.inlineError=''; render(); }
 function openShip(rx){ ui.focusId=rx.id; ui.screen={name:'ship', rxId:rx.id}; ui.inlineError=''; render(); }
 function openPre(rx){
-  if (rx.didPre) return flashHome('bad','该处方已完成先煎');
-  if (rx.status!=='已浸泡') return flashHome('bad','先煎需要处方处于已浸泡状态');
+  if (rx.didPre) return flashStay('bad','该处方已完成先煎');
+  if (rx.status!=='已浸泡') return flashStay('bad','先煎需要处方处于已浸泡状态');
   const variant = preVariant(rx);
-  if (variant==='none') return flashHome('bad','该处方没有先煎药品');
+  if (variant==='none') return flashStay('bad','该处方没有先煎药品');
   ui.focusId=rx.id; ui.draft={}; ui.screen={name:'pre', rxId:rx.id, variant}; ui.inlineError=''; render();
 }
 function openAfter(rx){
-  if (rx.didAfter || rx.status==='已后下') return flashHome('bad','该处方已完成后下');
-  if (!['煎煮中','二煎中'].includes(rx.status)) return flashHome('bad','后下需要处方已开始煎煮或二煎');
+  if (rx.didAfter || rx.status==='已后下') return flashStay('bad','该处方已完成后下');
+  if (!['煎煮中','二煎中'].includes(rx.status)) return flashStay('bad','后下需要处方已开始煎煮或二煎');
   const variant = afterVariant(rx);
-  if (variant==='none') return flashHome('bad','该处方没有后下药品');
+  if (variant==='none') return flashStay('bad','该处方没有后下药品');
   ui.focusId=rx.id; ui.draft={}; ui.screen={name:'after', rxId:rx.id, variant}; ui.inlineError=''; render();
 }
 function openPlanned(rx, screen){
@@ -1722,28 +1738,28 @@ function openPlanned(rx, screen){
 }
 function applyDecision(rx, decision){
   if (!decision) return;
-  if (decision.kind==='info') return flashHome(rx.status==='已发药' ? 'ok' : 'bad', decision.text);
+  if (decision.kind==='info') return flashStay(rx.status==='已发药' ? 'ok' : 'bad', decision.text);
   if (decision.kind==='wait') {
     const altOk = decision.alt && (!decision.altPerm || allow(decision.altPerm));
     if (decision.perm && !allow(decision.perm)) {
       if (altOk) return openPlanned(rx, decision.altScreen);
-      return flashHome('bad', noPerm(decision.perm));
+      return flashStay('bad', noPerm(decision.perm));
     }
-    return flashHome('wait', rx.patient+'的'+decision.label+'尚未结束，'+remainText(rx, decision.waitKey)+'。', { rx:rx.id, timer:decision.waitKey });
+    return flashStay('wait', rx.patient+'的'+decision.label+'尚未结束，'+remainText(rx, decision.waitKey)+'。', { rx:rx.id, timer:decision.waitKey });
   }
   if (decision.kind==='choice') return openChoice(rx);
   if (decision.kind==='go') {
     const altOk = decision.alt && (!decision.altPerm || allow(decision.altPerm));
     if (decision.perm && !allow(decision.perm)) {
       if (altOk) return openPlanned(rx, decision.altScreen);
-      return flashHome('bad', noPerm(decision.perm));
+      return flashStay('bad', noPerm(decision.perm));
     }
     return openPlanned(rx, decision.screen);
   }
 }
 function openChoice(rx){
   ui.focusId = rx.id;
-  if (!allow('concentrate') && !allow('pack') && !allow('endDecoct')) return flashHome('bad','当前工号没有浓缩或包装权限');
+  if (!allow('concentrate') && !allow('pack') && !allow('endDecoct')) return flashStay('bad','当前工号没有浓缩或包装权限');
   ui.modal = { type:'choice', rxId:rx.id };
   render();
 }
@@ -1756,9 +1772,14 @@ function handleHome(code){
 }
 function tryDispense(code){
   const rx = findRx(code);
+  if (!rx) {
+    ui.inlineError = '未找到该处方';
+    ui.modal = { type:'scan', context:'dispense-rx' };
+    render();
+    return;
+  }
   if (ui.screen.name==='dispense' || ui.screen.name==='dup') ui.navSkip = true;
-  ui.screen = { name:'dispense', step:'rx', rxId: rx?rx.id:null };
-  if (!rx) { ui.inlineError='未找到该处方'; render(); return; }
+  ui.screen = { name:'dispense', step:'rx', rxId: rx.id };
   ui.focusId = rx.id;
   if (rx.status!=='待配药') { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
   ui.inlineError = '';
@@ -1795,7 +1816,7 @@ function finishAndContinue(id, key){
   markTimerDone(rx, key);
   const decision = plan(rx);
   if (decision.kind==='go' && decision.perm && !allow(decision.perm)) {
-    return flashHome('ok', '时间已到。下一工序是「'+decision.label+'」，需要「'+(PERM_NAME[decision.perm]||'')+'」权限。');
+    return flashStay('ok', '时间已到。下一工序是「'+decision.label+'」，需要「'+(PERM_NAME[decision.perm]||'')+'」权限。');
   }
   ui.flash = null;
   applyDecision(rx, decision);
@@ -1933,17 +1954,18 @@ function handleStep(code, step){
 }
 function handleSpecial(code){
   const rx = findRx(code);
-  if (!rx) { ui.inlineError='未找到该处方'; ui.screen={name:'special'}; render(); return; }
+  const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context:'special' }; render(); };
+  if (!rx) return reopen('未找到该处方');
   ui.focusId = rx.id;
   if (rx.status==='已浸泡') {
-    if (!allow('preDecoct')) return flashHome('bad', noPerm('preDecoct'));
+    if (!allow('preDecoct')) return reopen(noPerm('preDecoct'));
     return openPre(rx);
   }
   if (rx.status==='煎煮中' || rx.status==='二煎中') {
-    if (!allow('afterAdd')) return flashHome('bad', noPerm('afterAdd'));
+    if (!allow('afterAdd')) return reopen(noPerm('afterAdd'));
     return openAfter(rx);
   }
-  flashHome('bad', '当前状态为「'+rx.status+'」。先煎需已浸泡，后下需已开始煎煮或二煎。');
+  return reopen('当前状态为「'+rx.status+'」。先煎需已浸泡，后下需已开始煎煮或二煎。');
 }
 function pickQc(code, kind){
   const rx = findRx(code);
@@ -2434,7 +2456,7 @@ function applyDecoctHandle(handle){
     rx.machineId=null; rx.didAfter=false; rx.secondStarted=false; rx.forceConcentrate=false;
     rx.concPath = rx.needConcentrate ? 'yes' : null;
     rx.printJob=null; rx.volumeBefore=null; rx.volumeAfter=null;
-    if (rx.timers) { rx.timers.decoct=null; rx.timers.second=null; rx.timers.conc=null; }
+    if (rx.timers) { rx.timers.decoct=null; rx.timers.second=null; rx.timers.conc=null; rx.timers.settle=null; }
     rx.status = rx.didPre ? '已先煎' : '已浸泡';
     log(rx,'煎药抽检',user.name,'不合格，退回重煎'); mark('decoctQc');
     return showResult({ title:'已退回重煎', sub:'处方回到浸泡完成之后，请重新开始煎煮。', seal:'煎', rxId:rx.id });
@@ -2442,10 +2464,12 @@ function applyDecoctHandle(handle){
   rx.forceConcentrate = true; rx.concPath = 'yes';
   if (['已结束煎煮','已结束浓缩','浓缩中','已打包','已发药','沉淀中','已结束沉淀','已收膏'].includes(rx.status) && rx.status!=='浓缩中') {
     rx.status = '已结束煎煮'; rx.printJob = null;
+    if (rx.timers) rx.timers.settle = null;
   }
   log(rx,'煎药抽检',user.name,'不合格，转浓缩'); mark('decoctQc');
-  const waiting = !['已结束煎煮','浓缩中'].includes(rx.status);
-  showResult({ title:'已登记浓缩', sub: waiting?'请先完成并结束煎煮，结束后进入浓缩。':'下一工序 · 开始浓缩。结果将同步至 Web 煎药抽检。', seal:'浓', rxId:rx.id });
+  const next = plan(rx);
+  const sub = next.screen==='concStart' ? '下一工序 · 开始浓缩。' : (next.screen==='concEnd' ? '下一工序 · 结束浓缩。' : '请先完成本段煎煮，结束后进入浓缩。');
+  showResult({ title:'已登记浓缩', sub: sub+'结果将同步至 Web 煎药抽检。', seal:'浓', rxId:rx.id });
 }
 function saveFormula(){
   const rx = currentRx();
