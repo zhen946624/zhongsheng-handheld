@@ -157,7 +157,8 @@
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
   .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
-  .tabs { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 2px 0 12px; margin: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 2px 0 12px; margin: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab; user-select: none; }
+  .tabs.is-drag { cursor: grabbing; }
   .tabs::-webkit-scrollbar { display: none; height: 0; }
   .tabs button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: #E5E5EA; color: #1C1C1E; font-size: 13px; font-weight: 500; }
   .tabs button em { font-style: normal; margin-left: 4px; color: #8E8E93; }
@@ -1504,13 +1505,22 @@ function renderModal(){
   }
   return '';
 }
+let tabBarScroll = 0;
+let tabBarKey = '';
 function renderPhone(){
   const name = ui.screen.name;
   const view = views[name] || viewLogin;
   const fab = name==='login' ? '<button type="button" class="settings-fab" data-act="openSettings">设置</button>' : '';
+  const prevTabs = document.querySelector('#viewport .tabs');
+  if (prevTabs) tabBarScroll = prevTabs.scrollLeft;
   document.getElementById('viewport').innerHTML = '<div class="scroll">'+view()+'</div>'+flashHtml()+fab+renderModal();
-  const onTab = document.querySelector('.device .tabs button.on');
-  if (onTab) onTab.scrollIntoView({ inline:'nearest', block:'nearest' });
+  const tabs = document.querySelector('#viewport .tabs');
+  if (!tabs) { tabBarKey = ''; return; }
+  const onTab = tabs.querySelector('button.on');
+  const key = (ui.screen.card||'')+'|'+(onTab ? onTab.dataset.tab : '');
+  tabs.scrollLeft = tabBarScroll;
+  if (onTab && key!==tabBarKey) onTab.scrollIntoView({ inline:'nearest', block:'nearest' });
+  tabBarKey = key;
 }
 function renderDesk(){
   const rx = ui.focusId ? findRx(ui.focusId) : null;
@@ -1989,7 +1999,13 @@ function syncFields(){
     ui.draft[el.dataset.field] = el.value;
   });
 }
+let tabDrag = null;
 function onClick(e){
+  const dragged = e.target.closest('.tabs');
+  if (dragged && dragged.dataset.dragged) {
+    delete dragged.dataset.dragged;
+    return;
+  }
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
@@ -2515,6 +2531,39 @@ function savePatrol(){
   const bad = rec.normal==='no' || rec.clean==='no' || rec.sterile==='no';
   showResult({ title: bad?'巡检已保存，含异常项':'巡检已保存', sub:'已同步至 Web「基础模块 / 煎药机管理」。可继续巡检下一台。', seal:'巡', lines:[m.name+' · 运行'+(rec.normal==='yes'?'正常':'异常')+' / 卫生'+(rec.clean==='yes'?'合格':'不合格')+' / '+(rec.sterile==='yes'?'已消毒':'未消毒')], actions:[{ act:'openPatrol', label:'继续巡检', primary:true }] });
 }
+document.body.addEventListener('pointerdown', e => {
+  const tabs = e.target.closest('.tabs');
+  if (!tabs || e.pointerType==='touch' || e.button) return;
+  tabDrag = { tabs:tabs, x:e.clientX, left:tabs.scrollLeft, moved:false, id:e.pointerId };
+});
+document.body.addEventListener('pointermove', e => {
+  if (!tabDrag || e.pointerId!==tabDrag.id) return;
+  const dx = e.clientX - tabDrag.x;
+  if (!tabDrag.moved && Math.abs(dx)<5) return;
+  if (!tabDrag.moved) {
+    tabDrag.moved = true;
+    tabDrag.tabs.classList.add('is-drag');
+    if (tabDrag.tabs.setPointerCapture) tabDrag.tabs.setPointerCapture(e.pointerId);
+  }
+  tabDrag.tabs.scrollLeft = tabDrag.left - dx;
+  e.preventDefault();
+});
+function endTabDrag(e){
+  if (!tabDrag || (e && e.pointerId!==tabDrag.id)) return;
+  tabDrag.tabs.classList.remove('is-drag');
+  if (tabDrag.moved) tabDrag.tabs.dataset.dragged = '1';
+  tabDrag = null;
+}
+document.body.addEventListener('pointerup', endTabDrag);
+document.body.addEventListener('pointercancel', endTabDrag);
+document.body.addEventListener('wheel', e => {
+  const tabs = e.target.closest('.tabs');
+  if (!tabs || tabs.scrollWidth<=tabs.clientWidth) return;
+  const delta = Math.abs(e.deltaX)>Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (!delta) return;
+  tabs.scrollLeft += delta;
+  e.preventDefault();
+}, { passive:false });
 document.body.addEventListener('click', onClick);
 document.body.addEventListener('keydown', e => {
   if (e.key==='Enter' && e.target.dataset.enter==='scan') {
