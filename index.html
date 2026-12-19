@@ -1445,7 +1445,7 @@ function viewPatrol(){
 }
 function viewQuery(){
   const rx = currentRx();
-  if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
+  if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条形码或二维码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qc = (rx.qc||[]).length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+rx.qc.map(q => '<li class="qc-head"><span>'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(q.action):'')+'</span><b>'+esc(q.operator||'')+(q.time?' · '+esc(fmt(q.time)):'')+'</b></li><li><span>'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
   const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><div class="shot-frame">'+esc(p.kind)+'</div><figcaption>'+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
   const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
