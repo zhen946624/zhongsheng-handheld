@@ -879,7 +879,13 @@ function buildDb(){
         {action:'打包',operator:'马文锦',detail:'已发送打印任务 DY20261215018',time:now-40*60000}
       ] }),
     makeRx({ id:'CF20261215021', patient:'沈若兰', gender:'女', age:42, diagnosis:'肝郁脾虚', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****2201', address:'杭州市西湖区曙光路 42 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'白术',amount:'10g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
-    makeRx({ id:'CF20261215022', patient:'钱小满', gender:'女', age:31, diagnosis:'气血两虚', type:'代配', status:'已配药', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****7780', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'党参',amount:'12g'}] }),
+    makeRx({ id:'CF20261215022', patient:'钱小满', gender:'女', age:31, diagnosis:'气血两虚', type:'代配', status:'已配药', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****7780', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'党参',amount:'12g'}],
+      qc:[{kind:'配方抽检',pass:false,detail:'实际 46g / 理论 42g，偏差 9.5%，药味 3',action:'补药',operator:'李衡',time:now-50*60000}],
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-3*H},
+        {action:'配方抽检',operator:'李衡',detail:'不合格，补药',time:now-50*60000},
+        {action:'补药',operator:'林晚宁',detail:'抽检不合格，补药后需重新复核',time:now-40*60000}
+      ] }),
     makeRx({ id:'CF20261215023', patient:'罗晓棠', gender:'女', age:27, diagnosis:'少阳不和', type:'自煎', status:'已复核', doctor:'叶含章', doses:3, deliver:'自取', phone:'131****4412', herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'半夏',amount:'9g'}] }),
     makeRx({ id:'CF20261215024', patient:'韩清和', age:61, diagnosis:'痰湿中阻', type:'代煎', status:'已结束浓缩', doctor:'梁知夏', decoctMinutes:30, theoryVolume:360, volumeBefore:360, volumeAfter:180, phone:'139****6620', address:'杭州市拱墅区湖墅南路 18 号', herbs:[{name:'陈皮',amount:'9g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215025', patient:'方小舟', age:38, diagnosis:'风寒束表', type:'代煎', status:'已打包', doctor:'韩疏影', decoctMinutes:30, theoryVolume:400, deliver:'配送', phone:'158****9033', address:'杭州市滨江区网商路 66 号', printJob:{id:'DY20261215025',time:now-20*60000,copies:7}, herbs:[{name:'荆芥',amount:'9g'},{name:'防风',amount:'9g'},{name:'羌活',amount:'9g'},{name:'甘草',amount:'6g'}] }),
@@ -905,7 +911,17 @@ function buildDb(){
     makeRx({ id:'CF20261215045', patient:'姚若浓', gender:'女', age:51, diagnosis:'痰湿咳嗽', type:'代煎', status:'煎煮中', machineId:'MJ-02', doctor:'韩疏影', decoctMinutes:30, secondMinutes:15, theoryVolume:400, phone:'136****9091', address:'杭州市滨江区网商路 8 号', herbs:[{name:'半夏',amount:'9g'},{name:'陈皮',amount:'9g'},{name:'茯苓',amount:'12g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
     makeRx({ id:'CF20261215046', patient:'卢嘉树', age:58, diagnosis:'气虚感冒', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'何清和', decoctMinutes:30, theoryVolume:380, phone:'133****2207', address:'杭州市上城区清泰街 19 号', herbs:[{name:'黄芪',amount:'15g'},{name:'防风',amount:'9g'},{name:'白术',amount:'10g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
     makeRx({ id:'CF20261215047', patient:'白文锦', gender:'女', age:46, diagnosis:'湿热内蕴', type:'代煎', status:'二煎中', machineId:'MJ-02', secondStarted:true, doctor:'梁知夏', decoctMinutes:25, secondMinutes:15, theoryVolume:360, phone:'150****4482', address:'杭州市西湖区文三路 55 号', herbs:[{name:'黄芩',amount:'10g'},{name:'栀子',amount:'9g'},{name:'甘草',amount:'6g'}], timers:{ decoct:{ start:now-3*H, minutes:25, done:true, acked:true }, second:{ start:now-40*60000, minutes:15, done:true, acked:true } } }),
-    makeRx({ id:'CF20261215048', patient:'金启年', age:68, diagnosis:'阴虚内热', type:'代煎', status:'已结束煎煮', doctor:'裴景行', decoctMinutes:35, theoryVolume:400, phone:'137****1180', address:'杭州市拱墅区莫干山路 40 号', herbs:[{name:'生地黄',amount:'15g'},{name:'麦冬',amount:'12g'},{name:'甘草',amount:'6g'}] }),
+    makeRx({ id:'CF20261215048', patient:'金启年', age:68, diagnosis:'阴虚内热', type:'代煎', status:'已结束煎煮', doctor:'裴景行', decoctMinutes:35, theoryVolume:400, forceConcentrate:true, concPath:'yes', phone:'137****1180', address:'杭州市拱墅区莫干山路 40 号', herbs:[{name:'生地黄',amount:'15g'},{name:'麦冬',amount:'12g'},{name:'甘草',amount:'6g'}],
+      qc:[{kind:'煎药抽检',pass:false,detail:'实际 380ml / 理论 400ml，偏差 -5.0%',action:'浓缩',operator:'李衡',time:now-40*60000}],
+      logs:[
+        {action:'配药',operator:'林晚宁',detail:'配药完成',time:now-6*H},
+        {action:'复核',operator:'苏清和',detail:'复核通过',time:now-5.5*H},
+        {action:'开始浸泡',operator:'陈砚秋',detail:'预计 30 分钟',time:now-5*H},
+        {action:'浸泡完成',operator:'系统',detail:'计时已到',time:now-4.5*H},
+        {action:'开始煎煮',operator:'陈砚秋',detail:'头煎 35 分钟',time:now-4*H},
+        {action:'结束煎煮',operator:'陈砚秋',detail:'煎煮完成',time:now-2*H},
+        {action:'煎药抽检',operator:'李衡',detail:'不合格，转浓缩',time:now-40*60000}
+      ] }),
     makeRx({ id:'CF20261215049', patient:'谭守正', age:72, diagnosis:'精血亏虚', type:'膏方代煎', status:'已结束煎煮', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****6628', address:'杭州市西湖区灵隐路 12 号', herbs:[{name:'熟地黄',amount:'20g'},{name:'阿胶',amount:'12g'},{name:'枸杞子',amount:'12g'}] }),
     makeRx({ id:'CF20261215050', patient:'侯知衡', gender:'女', age:60, diagnosis:'肝肾不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:480, phone:'158****7714', address:'杭州市上城区南山路 3 号', herbs:[{name:'龟甲',amount:'12g',tag:'先煎'},{name:'熟地黄',amount:'18g'},{name:'山药',amount:'15g'}], timers:{ settle:{ start:now-10*60000, minutes:40, done:false } } }),
     makeRx({ id:'CF20261215051', patient:'龚晚宁', gender:'女', age:65, diagnosis:'气血两虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'136****3306', address:'杭州市滨江区闻涛路 16 号', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'阿胶',amount:'12g'}] }),
