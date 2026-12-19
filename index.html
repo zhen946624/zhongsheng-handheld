@@ -1033,7 +1033,7 @@ function rxInfo(rx){
 function timeline(rx){
   const logs = (rx.logs||[]).filter(l => l.action!=='配方抽检' && l.action!=='煎药抽检' && l.action!=='补药');
   if (!logs.length) return '';
-  return '<h2 class="sec">工序记录</h2><ol class="time">'+logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
+  return '<h2 class="sec">流转记录</h2><ol class="time">'+logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
 }
 function errHtml(){ return ui.inlineError ? '<p class="err">'+esc(ui.inlineError)+'</p>' : ''; }
 function flashHtml(){
