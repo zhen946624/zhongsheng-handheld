@@ -1560,13 +1560,25 @@ function renderModal(){
 }
 let tabBarScroll = 0;
 let tabBarKey = '';
+let contentScroll = 0;
+let contentScrollKey = '';
+function contentViewKey(){
+  return navKey(ui.screen)+'|'+(ui.screen.tab||'');
+}
 function renderPhone(){
   const name = ui.screen.name;
   const view = views[name] || viewLogin;
   const fab = name==='login' ? '<button type="button" class="settings-fab" data-act="openSettings">设置</button>' : '';
   const prevTabs = document.querySelector('#viewport .tabs');
   if (prevTabs) tabBarScroll = prevTabs.scrollLeft;
+  const prevContent = document.querySelector('#viewport .content');
+  const viewKey = contentViewKey();
+  if (prevContent && contentScrollKey===viewKey) contentScroll = prevContent.scrollTop;
+  else contentScroll = 0;
   document.getElementById('viewport').innerHTML = '<div class="scroll">'+view()+'</div>'+flashHtml()+fab+renderModal();
+  const content = document.querySelector('#viewport .content');
+  if (content) content.scrollTop = contentScroll;
+  contentScrollKey = viewKey;
   const tabs = document.querySelector('#viewport .tabs');
   if (!tabs) { tabBarKey = ''; return; }
   const onTab = tabs.querySelector('button.on');
