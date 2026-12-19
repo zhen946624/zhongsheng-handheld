@@ -2251,7 +2251,7 @@ function onClick(e){
       rx.status='沉淀中';
       rx.timers.settle = { start:Date.now(), minutes:40, done:false };
       log(rx,'开始沉淀','系统','膏方结束煎煮后自动开始沉淀');
-      return showResult({ title:'煎煮已结束', sub:'已自动开始沉淀。可直接结束沉淀。', seal:'沉', rxId:rx.id });
+      return showResult({ title:'煎煮已结束', sub:'已自动开始沉淀，40 分钟后可结束沉淀。', seal:'沉', rxId:rx.id });
     }
     rx.status='已结束煎煮';
     const sub = mustConc ? '本方需要浓缩，请开始浓缩' : '可以开始浓缩，也可以直接打包';
@@ -2290,7 +2290,7 @@ function onClick(e){
       rx.status='沉淀中';
       rx.timers.settle = { start:Date.now(), minutes:40, done:false };
       log(rx,'开始沉淀','系统','浓缩结束后自动开始沉淀');
-      return showResult({ title:'浓缩已结束', sub:'膏方已自动开始沉淀', seal:'浓', rxId:rx.id });
+      return showResult({ title:'浓缩已结束', sub:'膏方已自动开始沉淀，40 分钟后可结束沉淀。', seal:'浓', rxId:rx.id });
     }
     rx.status='已结束浓缩';
     return showResult({ title:'浓缩已结束', sub:'下一工序 · 打包 · 包装岗', seal:'浓', rxId:rx.id });
