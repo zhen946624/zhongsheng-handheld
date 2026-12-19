@@ -663,6 +663,10 @@ function markTimerDone(rx, key){
 }
 function prepare(){
   db.rxs.forEach(rx => {
+    if (rx.status==='沉淀中') {
+      rx.timers = rx.timers || {};
+      if (!rx.timers.settle) rx.timers.settle = { start:Date.now(), minutes:40, done:false };
+    }
     ['soak','decoct','second','settle'].forEach(key => {
       const t = rx.timers && rx.timers[key];
       if (!t || t.done) return;
@@ -671,7 +675,7 @@ function prepare(){
   });
 }
 function snapshot(){
-  return db.rxs.map(r => [r.status, r.timers&&r.timers.soak&&r.timers.soak.done, r.timers&&r.timers.decoct&&r.timers.decoct.done, r.timers&&r.timers.second&&r.timers.second.done].join(':')).join('|');
+  return db.rxs.map(r => [r.status, r.timers&&r.timers.soak&&r.timers.soak.done, r.timers&&r.timers.decoct&&r.timers.decoct.done, r.timers&&r.timers.second&&r.timers.second.done, r.timers&&r.timers.settle&&r.timers.settle.done].join(':')).join('|');
 }
 function freeBucket(rx){ db.buckets.forEach(b => { if (b.rxId===rx.id) b.rxId = null; }); }
 function toneOf(status){
@@ -885,7 +889,7 @@ function buildDb(){
     makeRx({ id:'CF20261215033', patient:'郑远山', age:52, diagnosis:'痰热内扰', type:'代煎', status:'二煎中', machineId:'MJ-02', secondStarted:true, doctor:'韩疏影', decoctMinutes:30, secondMinutes:20, theoryVolume:400, phone:'133****9088', address:'杭州市西湖区天目山路 48 号', herbs:[{name:'黄芩',amount:'10g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true }, second:{ start:now-30*60000, minutes:20, done:true, acked:true } } }),
     makeRx({ id:'CF20261215034', patient:'黄穗云', gender:'女', age:48, diagnosis:'风热夹湿', type:'代煎', status:'已结束煎煮', needConcentrate:true, doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'136****7731', address:'杭州市滨江区闻涛路 88 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'芦根',amount:'15g'}] }),
     makeRx({ id:'CF20261215035', patient:'马桂芳', gender:'女', age:59, diagnosis:'阴虚咳嗽', type:'代煎', status:'浓缩中', doctor:'何清和', decoctMinutes:30, theoryVolume:400, volumeBefore:400, phone:'150****3340', address:'杭州市上城区望江路 12 号', herbs:[{name:'麦冬',amount:'12g'},{name:'沙参',amount:'12g'},{name:'甘草',amount:'6g'}] }),
-    makeRx({ id:'CF20261215036', patient:'赵小禾', gender:'女', age:66, diagnosis:'精血不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'137****2208', address:'杭州市拱墅区湖墅南路 40 号', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}] }),
+    makeRx({ id:'CF20261215036', patient:'赵小禾', gender:'女', age:66, diagnosis:'精血不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'137****2208', address:'杭州市拱墅区湖墅南路 40 号', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}], timers:{ settle:{ start:now-10*60000, minutes:40, done:false } } }),
     makeRx({ id:'CF20261215037', patient:'孙伯年', age:73, diagnosis:'肝肾亏虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****8812', address:'杭州市西湖区灵隐路 3 号', herbs:[{name:'龟甲',amount:'15g',tag:'先煎'},{name:'熟地黄',amount:'20g'},{name:'山茱萸',amount:'12g'}] }),
     makeRx({ id:'CF20261215038', patient:'叶清和', age:47, diagnosis:'肝郁气滞', type:'代煎', status:'已配药', doctor:'叶含章', decoctMinutes:30, theoryVolume:380, phone:'137****6610', address:'杭州市西湖区学院路 6 号', herbs:[{name:'柴胡',amount:'10g'},{name:'香附',amount:'10g'},{name:'白芍',amount:'12g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215039', patient:'曹晚宁', gender:'女', age:29, diagnosis:'气血不足', type:'代配', status:'复核不通过', dept:'妇科', doctor:'宋临川', doses:5, deliver:'自取', phone:'136****2281', herbs:[{name:'当归',amount:'10g'},{name:'黄芪',amount:'15g'},{name:'白芍',amount:'12g'}] }),
@@ -899,7 +903,7 @@ function buildDb(){
     makeRx({ id:'CF20261215047', patient:'白文锦', gender:'女', age:46, diagnosis:'湿热内蕴', type:'代煎', status:'二煎中', machineId:'MJ-02', secondStarted:true, doctor:'梁知夏', decoctMinutes:25, secondMinutes:15, theoryVolume:360, phone:'150****4482', address:'杭州市西湖区文三路 55 号', herbs:[{name:'黄芩',amount:'10g'},{name:'栀子',amount:'9g'},{name:'甘草',amount:'6g'}], timers:{ decoct:{ start:now-3*H, minutes:25, done:true, acked:true }, second:{ start:now-40*60000, minutes:15, done:true, acked:true } } }),
     makeRx({ id:'CF20261215048', patient:'金启年', age:68, diagnosis:'阴虚内热', type:'代煎', status:'已结束煎煮', doctor:'裴景行', decoctMinutes:35, theoryVolume:400, phone:'137****1180', address:'杭州市拱墅区莫干山路 40 号', herbs:[{name:'生地黄',amount:'15g'},{name:'麦冬',amount:'12g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215049', patient:'谭守正', age:72, diagnosis:'精血亏虚', type:'膏方代煎', status:'已结束煎煮', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'139****6628', address:'杭州市西湖区灵隐路 12 号', herbs:[{name:'熟地黄',amount:'20g'},{name:'阿胶',amount:'12g'},{name:'枸杞子',amount:'12g'}] }),
-    makeRx({ id:'CF20261215050', patient:'侯知衡', gender:'女', age:60, diagnosis:'肝肾不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:480, phone:'158****7714', address:'杭州市上城区南山路 3 号', herbs:[{name:'龟甲',amount:'12g',tag:'先煎'},{name:'熟地黄',amount:'18g'},{name:'山药',amount:'15g'}] }),
+    makeRx({ id:'CF20261215050', patient:'侯知衡', gender:'女', age:60, diagnosis:'肝肾不足', type:'膏方代煎', status:'沉淀中', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:480, phone:'158****7714', address:'杭州市上城区南山路 3 号', herbs:[{name:'龟甲',amount:'12g',tag:'先煎'},{name:'熟地黄',amount:'18g'},{name:'山药',amount:'15g'}], timers:{ settle:{ start:now-10*60000, minutes:40, done:false } } }),
     makeRx({ id:'CF20261215051', patient:'龚晚宁', gender:'女', age:65, diagnosis:'气血两虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, phone:'136****3306', address:'杭州市滨江区闻涛路 16 号', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'阿胶',amount:'12g'}] }),
     makeRx({ id:'CF20261215052', patient:'邵清和', age:69, diagnosis:'脾肾阳虚', type:'膏方代煎', status:'已结束沉淀', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:480, phone:'131****8820', address:'杭州市拱墅区大关路 27 号', herbs:[{name:'制附子',amount:'6g',tag:'先煎'},{name:'肉桂',amount:'3g'},{name:'熟地黄',amount:'18g'}] }),
     makeRx({ id:'CF20261215053', patient:'秦怀瑾', gender:'女', age:56, diagnosis:'阴血不足', type:'膏方代煎', status:'已收膏', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, deliver:'自取', phone:'150****2296', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}] }),
@@ -1377,7 +1381,10 @@ function viewSettle(){
   const rx = currentRx();
   const started = rx.timers && rx.timers.settle ? fmt(rx.timers.settle.start) : '';
   const when = started ? '开始时间 '+started+'。' : '';
-  return shell({ title:'沉淀', back:true, body: rxInfo(rx)+'<div class="okbox"><b>沉淀已开始</b><p>'+when+'确认沉淀完成后结束。</p></div>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSettle">结束沉淀</button>' });
+  const ready = timerDone(rx, 'settle');
+  const note = ready ? '确认沉淀完成后结束。' : remainText(rx, 'settle')+'，到时后再结束沉淀。';
+  const foot = ready ? '<button type="button" class="btn primary" data-act="askSettle">结束沉淀</button>' : '';
+  return shell({ title:'沉淀', back:true, body: rxInfo(rx)+'<div class="okbox"><b>沉淀已开始</b><p>'+when+note+'</p></div>'+errHtml(), foot });
 }
 function viewPaste(){
   const rx = currentRx();
@@ -2370,7 +2377,11 @@ function onClick(e){
     ui.modal = null;
     return showResult({ title:'沉淀已开始', sub:'40 分钟后可结束沉淀，再收膏。', seal:'沉', rxId:rx.id });
   }
-  if (act==='askSettle') return openConfirm('结束沉淀', '确认结束沉淀？', 'confirmSettle');
+  if (act==='askSettle') {
+    const rx = currentRx();
+    if (rx && rx.timers && rx.timers.settle && !timerDone(rx, 'settle')) { ui.inlineError='沉淀尚未结束，'+remainText(rx, 'settle'); render(); return; }
+    return openConfirm('结束沉淀', '确认结束沉淀？', 'confirmSettle');
+  }
   if (act==='confirmSettle') {
     const rx = currentRx();
     if (rx.timers && rx.timers.settle && !timerDone(rx,'settle')) { ui.modal=null; ui.inlineError='沉淀尚未结束'; render(); return; }
