@@ -157,7 +157,7 @@
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
   .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 12px; margin: 0; }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 2px 0 12px; margin: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tabs::-webkit-scrollbar { display: none; height: 0; }
   .tabs button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: #E5E5EA; color: #1C1C1E; font-size: 13px; font-weight: 500; }
   .tabs button em { font-style: normal; margin-left: 4px; color: #8E8E93; }
@@ -1509,6 +1509,8 @@ function renderPhone(){
   const view = views[name] || viewLogin;
   const fab = name==='login' ? '<button type="button" class="settings-fab" data-act="openSettings">设置</button>' : '';
   document.getElementById('viewport').innerHTML = '<div class="scroll">'+view()+'</div>'+flashHtml()+fab+renderModal();
+  const onTab = document.querySelector('.device .tabs button.on');
+  if (onTab) onTab.scrollIntoView({ inline:'nearest', block:'nearest' });
 }
 function renderDesk(){
   const rx = ui.focusId ? findRx(ui.focusId) : null;
