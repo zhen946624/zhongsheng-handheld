@@ -157,7 +157,7 @@
   .sec span { font-family: var(--sans); font-size: 11px; color: var(--muted); letter-spacing: .08em; font-weight: 400; }
   .sec .count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; display: inline-grid; place-items: center; }
   .sec .count.is-zero { background: #E5E5EA; color: #8E8E93; }
-  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0; scrollbar-width: none; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 12px; margin: 0; }
   .tabs::-webkit-scrollbar { display: none; height: 0; }
   .tabs button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: #E5E5EA; color: #1C1C1E; font-size: 13px; font-weight: 500; }
   .tabs button em { font-style: normal; margin-left: 4px; color: #8E8E93; }
@@ -1168,7 +1168,7 @@ function viewHome(){
     ['调剂', [{act:'openDispense', name:'配药扫描', desc:'扫描待配处方', perm:'dispense', icon:'scan'}]],
     ['煎煮', [
       {act:'openSoakQuery', name:'浸泡查询', desc:'桶与浸泡进度', perm:'soakQuery', icon:'drop'},
-      {act:'openSpecial', name:'先煎后下', desc:'浸泡后 / 煎煮中', perm:'special', icon:'flame'}
+      {act:'openSpecial', name:'先煎后下', desc:'煎煮、浓缩、收膏', perm:'special', icon:'flame'}
     ]],
     ['打包发药', [
       {act:'openPackShip', name:'打包发药', desc:'待打包与待发药', perm:'packShip', icon:'box'}
