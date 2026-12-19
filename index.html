@@ -1719,6 +1719,18 @@ function openLogin(){
   ui.screen = { name:'login' };
   render();
 }
+function rejectStep(message){
+  ui.modal = null;
+  ui.inlineError = message || '该处方当前不能办理这一步';
+  render();
+}
+function stepReady(rx, screen){
+  if (!rx) return false;
+  if (screen==='pre') return rx.status==='已浸泡' && !rx.didPre;
+  if (screen==='after') return (rx.status==='煎煮中' || rx.status==='二煎中') && !rx.didAfter;
+  const p = plan(rx);
+  return p.kind==='go' && p.screen===screen;
+}
 function showResult(o){
   const actions = (o.actions || []).filter(a => a.act!=='home' && a.act!=='goQuery');
   ui.result = Object.assign({ seal:'成', lines:[], extra:'', sub:'' }, o, { actions });
@@ -1727,8 +1739,10 @@ function showResult(o){
   ui.flash = null;
   if (o.rxId) ui.focusId = o.rxId;
   const finished = { dispense:1, dup:1, review:1, bind:1, soak:1, pre:1, after:1, decoct:1, second:1, end:1, concStart:1, concEnd:1, settle:1, settleBegin:1, paste:1, pack:1, ship:1, decoctQc:1, formulaQc:1, patrol:1 };
+  const finishedKey = finished[ui.screen.name] ? navKey(ui.screen) : '';
   if (finished[ui.screen.name] || ui.screen.name==='result') ui.navSkip = true;
   while (ui.nav.length && ui.nav[ui.nav.length-1].screen && ui.nav[ui.nav.length-1].screen.name==='result') ui.nav.pop();
+  while (finishedKey && ui.nav.length && ui.nav[ui.nav.length-1].screen && navKey(ui.nav[ui.nav.length-1].screen)===finishedKey) ui.nav.pop();
   ui.screen = { name:'result', rxId:o.rxId||null };
   render();
 }
@@ -2185,6 +2199,7 @@ function onClick(e){
   }
   if (act==='reviewPass' || act==='reviewSubmitFail') {
     const rx = currentRx();
+    if (!stepReady(rx, 'review')) return rejectStep('该处方当前不能复核');
     if (!ui.draft.shot) { ui.inlineError='请先拍照留底'; render(); return; }
     const pass = act==='reviewPass';
     if (!pass) {
@@ -2223,6 +2238,7 @@ function onClick(e){
   }
   if (act==='confirmSoak') {
     const rx = currentRx();
+    if (!stepReady(rx, 'soak')) return rejectStep('该处方当前不能开始浸泡');
     const raw = String(ui.draft.soakMinutes==null?'30':ui.draft.soakMinutes).trim();
     const minutes = /^[0-9]+$/.test(raw) ? parseInt(raw, 10) : 0;
     if (minutes<1 || minutes>240) {
@@ -2253,6 +2269,7 @@ function onClick(e){
   if (act==='confirmPre' || act==='confirmAfter') {
     const rx = currentRx();
     const pre = act==='confirmPre';
+    if (!stepReady(rx, pre?'pre':'after')) return rejectStep(pre?'该处方当前不能先煎':'该处方当前不能后下');
     const variant = ui.screen.variant;
     let names = [];
     if (variant==='pick') {
@@ -2275,6 +2292,7 @@ function onClick(e){
   }
   if (act==='confirmDecoct') {
     const rx = currentRx();
+    if (!stepReady(rx, 'decoct')) return rejectStep('该处方当前不能开始煎煮');
     const minutes = parseInt(ui.draft.minutes, 10);
     const m = findMachine(ui.draft.machineId);
     if (!minutes || minutes<1 || minutes>240) { ui.inlineError='煎药时间需在 1–240 分钟'; render(); return; }
@@ -2293,6 +2311,7 @@ function onClick(e){
   }
   if (act==='confirmSecond') {
     const rx = currentRx();
+    if (!stepReady(rx, 'second')) return rejectStep('该处方当前不能开始二煎');
     const minutes = parseInt(ui.draft.second, 10);
     if (!minutes || minutes<1 || minutes>180) { ui.inlineError='请填写二煎时间'; render(); return; }
     rx.secondMinutes = minutes; rx.secondStarted = true; rx.status='二煎中';
@@ -2311,6 +2330,7 @@ function onClick(e){
   }
   if (act==='confirmEnd') {
     const rx = currentRx();
+    if (!stepReady(rx, 'end')) return rejectStep('该处方当前不能结束煎煮');
     if (!timerDone(rx,'decoct')) { ui.inlineError='头煎尚未完成'; ui.modal=null; render(); return; }
     if (rx.secondMinutes>0 && !rx.secondStarted) { ui.inlineError='本方有二煎时间，请先开始二煎'; ui.modal=null; render(); return; }
     if (rx.secondStarted && !timerDone(rx,'second')) { ui.inlineError='二煎尚未完成'; ui.modal=null; render(); return; }
@@ -2335,6 +2355,7 @@ function onClick(e){
   }
   if (act==='saveConcStart') {
     const rx = currentRx();
+    if (!stepReady(rx, 'concStart')) return rejectStep('该处方当前不能开始浓缩');
     const v = parseFloat(ui.draft.volumeBefore);
     if (!v || v<=0) { ui.inlineError='请填写浓缩前体积'; render(); return; }
     rx.volumeBefore=v; rx.concPath='yes'; rx.status='浓缩中';
@@ -2351,6 +2372,7 @@ function onClick(e){
   }
   if (act==='saveConcEnd') {
     const rx = currentRx();
+    if (!stepReady(rx, 'concEnd')) return rejectStep('该处方当前不能结束浓缩');
     const after = parseFloat(ui.draft.volumeAfter);
     const before = rx.volumeBefore || rx.theoryVolume || 0;
     if (!after || after<=0) { ui.inlineError='请填写浓缩后体积'; render(); return; }
@@ -2384,6 +2406,7 @@ function onClick(e){
   }
   if (act==='confirmSettle') {
     const rx = currentRx();
+    if (!stepReady(rx, 'settle')) return rejectStep('该处方当前不能结束沉淀');
     if (rx.timers && rx.timers.settle && !timerDone(rx,'settle')) { ui.modal=null; ui.inlineError='沉淀尚未结束'; render(); return; }
     rx.status='已结束沉淀';
     log(rx,'结束沉淀',user.name,'该处方已结束沉淀'); mark('settle');
@@ -2391,7 +2414,9 @@ function onClick(e){
   }
   if (act==='askPaste') return openConfirm('确认收膏', '确认膏体已收取，且分装信息与处方一致？', 'confirmPaste');
   if (act==='confirmPaste') {
-    const rx = currentRx(); rx.status='已收膏';
+    const rx = currentRx();
+    if (!stepReady(rx, 'paste')) return rejectStep('该处方当前不能收膏');
+    rx.status='已收膏';
     log(rx,'收膏',user.name,'收膏完成'); mark('paste');
     return showResult({ title:'收膏完成', sub:'下一工序 · 打包 · 包装岗', seal:'膏', rxId:rx.id });
   }
@@ -2402,6 +2427,7 @@ function onClick(e){
   }
   if (act==='confirmPack') {
     const rx = currentRx();
+    if (!stepReady(rx, 'pack')) return rejectStep('该处方当前不能打包');
     if (hasTag(rx,'另包') && !ui.draft.shot) { ui.inlineError='另包药品需先拍照留底'; render(); return; }
     if (hasTag(rx,'另包')) rx.photos.push({ kind:'另包', operator:user.name, time:Date.now(), caption:'另包留底' });
     db.seq = (db.seq||100)+1;
@@ -2416,7 +2442,9 @@ function onClick(e){
     return openConfirm('确认发药', '确认向 '+rx.patient+' 发药？', 'confirmShip');
   }
   if (act==='confirmShip') {
-    const rx = currentRx(); rx.status='已发药';
+    const rx = currentRx();
+    if (!stepReady(rx, 'ship')) return rejectStep('该处方当前不能发药');
+    rx.status='已发药';
     log(rx,'发药',user.name, rx.deliver+' · '+(rx.address||'到店自取')); mark('ship');
     return showResult({ title:'发药完成', sub:'这张处方的业务已经走完，流程记录可继续查询。', seal:'发', rxId:rx.id });
   }
