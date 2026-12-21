@@ -1466,12 +1466,12 @@ function viewQueue(){
 function viewDispense(){
   const rx = currentRx();
   const body = (rx?rxInfo(rx):'')+'<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+photoPanel()+errHtml();
-  const foot = '<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">配药扫描</button>';
-  return shell({ title:'配药扫描', back:true, body, foot });
+  const foot = '<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">完成配药</button>';
+  return shell({ title:'配药', back:true, body, foot });
 }
 function viewDup(){
   const rx = currentRx();
-  return shell({ title:'配药扫描', back:true, body: rxInfo(rx)+'<p class="danger-text">该处方已配药，请确认你是否重复配药！</p><p class="lead">当前状态是「'+esc(rx.status)+'」。确认后只留下记录，不改变工序。</p>', foot:'<button type="button" class="btn ghost" data-act="back">取消</button><button type="button" class="btn primary" data-act="confirmDup">确认重复配药</button>' });
+  return shell({ title:'配药', back:true, body: rxInfo(rx)+'<p class="danger-text">该处方已配药，请确认你是否重复配药！</p><p class="lead">当前状态是「'+esc(rx.status)+'」。确认后只留下记录，不改变工序。</p>', foot:'<button type="button" class="btn ghost" data-act="back">取消</button><button type="button" class="btn primary" data-act="confirmDup">确认重复配药</button>' });
 }
 function viewReview(){
   const rx = currentRx();
@@ -1856,7 +1856,7 @@ function specModal(){
   if (m.type==='scan') return specSec('当前浮层 · 扫描', [
     '从底部升起扫描名单。原型用点选代替扫码，也可在底部手动输入条码后点确认。点遮罩或「关闭」取消，不改变处方状态。',
     '名单按当前扫描场景过滤。工序扫描只列出该工序待办。配方抽检只列出已配药、已复核且有理论重量的处方。煎药抽检只列出已结束煎煮及之后、尚未发药、且有理论药液量的处方。',
-    '配药页的「配药扫描」、先煎页的「完成先煎」、后下页的「完成后下」，未拍照时不打开名单，先提示「完成前请先拍照留存。」开始煎煮页的「扫描煎药机」不先要求拍照。已链接煎药机后点「开始煎煮」，未拍照时提示「完成前请先拍照留存。」待办列表底部的扫描仍直接打开名单，拍照在进入工序页后完成。',
+    '配药页的「完成配药」、先煎页的「完成先煎」、后下页的「完成后下」，未拍照时不打开名单，先提示「完成前请先拍照留存。」开始煎煮页的「扫描煎药机」不先要求拍照。已链接煎药机后点「开始煎煮」，未拍照时提示「完成前请先拍照留存。」待办列表底部的扫描仍直接打开名单，拍照在进入工序页后完成。',
     '扫描失败时浮层保持打开，并显示原因，例如未找到处方、不在当前工序、请扫描当前处方。'
   ]);
   if (m.type==='confirm') return specSec('当前浮层 · 确认', [
@@ -1976,7 +1976,7 @@ function specPage(){
       ['页面目标', ['调剂员核对待配药处方，拍照后扫描处方号，确认完成配药。']],
       ['进入', ['从配药待办点入时，页面带出该处方，并提示仍需扫描确认。从底部配药扫描进入时，先打开扫描名单。']],
       ['交互', [
-        '底部按钮是「配药扫描」。未拍照时点它，提示「完成前请先拍照留存。」，不打开扫描名单。',
+        '页面标题是「配药」。底部按钮是「完成配药」。未拍照时点它，提示「完成前请先拍照留存。」，不打开扫描名单。点「完成配药」后仍需扫描处方号，再确认。',
         '拍照后图片右上角可删除。删除后照片清空，再次扫描仍会提示先拍照。点图片可重拍。',
         '从待办进入后，若扫描的不是当前处方，提示「请扫描当前处方」，不切换到另一张待配药处方。',
         '扫描到待配药或复核不通过的处方后，弹出确认配药，展示剂数、味数、重量。确定后状态变为已配药，写入配药照片和流转记录。',
