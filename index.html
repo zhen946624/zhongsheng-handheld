@@ -1791,6 +1791,7 @@ function stepReady(rx, screen){
   if (screen==='pre') return rx.status==='已浸泡' && !rx.didPre;
   if (screen==='after') return (rx.status==='煎煮中' || rx.status==='二煎中') && !rx.didAfter;
   const p = plan(rx);
+  if (screen==='concStart' && p.kind==='choice' && rx.status==='已结束煎煮') return true;
   return p.kind==='go' && p.screen===screen;
 }
 function showResult(o){
