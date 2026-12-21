@@ -174,6 +174,8 @@
   .todo-main .todo-detail { display: block; margin-top: 2px; }
   .todo-main em, .altbtn { font-style: normal; color: var(--cinnabar); font-family: var(--serif); }
   .todo-main em.is-bad { color: var(--danger); }
+  .todo.has-shot { align-items: stretch; }
+  .todo.has-shot .todo-main { display: block; width: 100%; }
   .altbtn { border: 1px solid rgba(142,47,43,.35); padding: 0 8px; background: transparent; }
   .fn-group { margin-top: 8px; }
   .fn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1153,6 +1155,21 @@ function demoPhotoSrc(kind){
 function photoSrc(photo){
   return (photo && photo.src) ? photo.src : demoPhotoSrc(photo && photo.kind);
 }
+function recordShot(photo){
+  if (!photo) return '';
+  return '<figure class="time-shot"><img alt="" src="'+esc(photoSrc(photo))+'"></figure>';
+}
+function latestKindPhoto(rx, kinds){
+  const photos = ((rx && rx.photos) || []).filter(function(p){ return kinds.indexOf(p.kind)>=0; });
+  if (!photos.length) return { kind: kinds[0], src: '' };
+  photos.sort(function(a,b){ return (b.time||0) - (a.time||0); });
+  return photos[0];
+}
+function qcPhotoKinds(kind){
+  if (kind==='配方抽检') return ['配药','复核'];
+  if (kind==='煎药抽检') return ['结束煎煮','煎煮'];
+  return [kind||'留底'];
+}
 function assignTimelinePhotos(rx, logs){
   const photos = rx.photos || [];
   const used = photos.map(function(){ return false; });
@@ -1600,7 +1617,7 @@ function qcRecordList(kind){
   if (!rows.length) return '<p class="lead">还没有'+kind+'记录。扫描处方后，结果会留在这里。</p>';
   return rows.map(({rx,q}) => {
     const mark = q.pass ? '合格' : '不合格'+(q.action ? ' · '+qcActionLabel(q.action) : '');
-    return '<div class="todo"><button type="button" class="todo-main" data-act="goQuery" data-id="'+esc(rx.id)+'"><b>'+esc(rx.patient)+'</b><small>'+esc(rx.type)+' · '+esc(rx.status)+' · '+esc(fmt(q.time))+' · '+esc(q.operator||'')+'</small><small class="todo-detail">'+esc(q.detail||'')+'</small> <em'+(q.pass?'':' class="is-bad"')+'>'+esc(mark)+'</em></button></div>';
+    return '<div class="todo has-shot"><button type="button" class="todo-main" data-act="goQuery" data-id="'+esc(rx.id)+'"><b>'+esc(rx.patient)+'</b><small>'+esc(rx.type)+' · '+esc(rx.status)+' · '+esc(fmt(q.time))+' · '+esc(q.operator||'')+'</small><small class="todo-detail">'+esc(q.detail||'')+'</small> <em'+(q.pass?'':' class="is-bad"')+'>'+esc(mark)+'</em>'+recordShot(latestKindPhoto(rx, qcPhotoKinds(kind)))+'</button></div>';
   }).join('');
 }
 function patrolRecordList(){
@@ -1611,7 +1628,7 @@ function patrolRecordList(){
   return rows.map(({m,r}) => {
     const ok = r.normal==='yes' && r.clean==='yes' && r.sterile==='yes';
     const detail = '运行'+(r.normal==='yes'?'正常':'异常')+' / 卫生'+(r.clean==='yes'?'合格':'不合格')+' / '+(r.sterile==='yes'?'已消毒':'未消毒');
-    return '<div class="todo"><button type="button" class="todo-main" data-act="openPatrolMachine" data-id="'+esc(m.id)+'"><b>'+esc(m.name)+'</b><small>'+esc(m.id)+' · '+esc(m.area)+' · '+esc(fmt(r.time))+' · '+esc(r.operator||'')+'</small><small class="todo-detail">'+esc(detail)+'</small> <em'+(ok?'':' class="is-bad"')+'>'+(ok?'正常':'含异常')+'</em></button></div>';
+    return '<div class="todo has-shot"><button type="button" class="todo-main" data-act="openPatrolMachine" data-id="'+esc(m.id)+'"><b>'+esc(m.name)+'</b><small>'+esc(m.id)+' · '+esc(m.area)+' · '+esc(fmt(r.time))+' · '+esc(r.operator||'')+'</small><small class="todo-detail">'+esc(detail)+'</small> <em'+(ok?'':' class="is-bad"')+'>'+(ok?'正常':'含异常')+'</em>'+recordShot({ kind:'机器巡检', src: r.photo||'' })+'</button></div>';
   }).join('');
 }
 function viewDecoctQc(){
@@ -1634,14 +1651,14 @@ function viewFormulaQc(){
 function viewPatrol(){
   const m = db.machines.find(x => x.id===ui.screen.machineId);
   if (!m) return shell({ title:'机器巡检', back:true, body:'<p class="lead">下方列出已完成记录，点开煎药机可继续巡检。</p>'+patrolRecordList()+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="patrol">扫描煎药机</button>' });
-  const hist = (m.inspections||[]).slice(0,3).map(r => '<li><div><b>'+(r.normal==='yes'&&r.clean==='yes'&&r.sterile==='yes'?'正常':'含异常')+'</b><span>'+fmt(r.time)+'</span></div><p>'+esc(r.operator)+' · 运行'+(r.normal==='yes'?'正常':'异常')+' / 卫生'+(r.clean==='yes'?'合格':'不合格')+' / '+(r.sterile==='yes'?'已消毒':'未消毒')+'</p></li>').join('');
+  const hist = (m.inspections||[]).slice(0,3).map(r => '<li><div><b>'+(r.normal==='yes'&&r.clean==='yes'&&r.sterile==='yes'?'正常':'含异常')+'</b><span>'+fmt(r.time)+'</span></div><p>'+esc(r.operator)+' · 运行'+(r.normal==='yes'?'正常':'异常')+' / 卫生'+(r.clean==='yes'?'合格':'不合格')+' / '+(r.sterile==='yes'?'已消毒':'未消毒')+'</p>'+recordShot({ kind:'机器巡检', src: r.photo||'' })+'</li>').join('');
   return shell({ title:'机器巡检', back:true, body:'<div class="machine-row"><b>'+esc(m.name)+'</b><span>'+esc(m.id)+' · '+esc(m.area)+'</span></div><p class="lead">是否正常</p>'+seg('normal', ui.draft.normal||'yes', [{value:'yes',label:'是'},{value:'no',label:'否',tone:'bad'}])+'<p class="lead">卫生是否合格</p>'+seg('clean', ui.draft.clean||'yes', [{value:'yes',label:'是'},{value:'no',label:'否',tone:'bad'}])+'<p class="lead">是否消毒</p>'+seg('sterile', ui.draft.sterile||'yes', [{value:'yes',label:'是'},{value:'no',label:'否',tone:'bad'}])+errHtml()+(hist?'<h2 class="sec">最近记录</h2><ol class="time">'+hist+'</ol>':''), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="patrol">重扫</button><button type="button" class="btn primary" data-act="askPatrol">保存</button>' });
 }
 function viewQuery(){
   const rx = currentRx();
   if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条形码或二维码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qcRows = (rx.qc||[]).slice().sort((a,b) => (b.time||0) - (a.time||0));
-  const qc = qcRows.length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+qcRows.map(q => '<li class="qc-item"><div class="qc-who"><span class="qc-name">'+esc(q.operator||'')+'</span><span>'+esc(q.time?fmt(q.time):'')+'</span></div><span class="qc-result">'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(qcActionLabel(q.action)):'')+'</span><span class="qc-detail">'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
+  const qc = qcRows.length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+qcRows.map(q => '<li class="qc-item"><div class="qc-who"><span class="qc-name">'+esc(q.operator||'')+'</span><span>'+esc(q.time?fmt(q.time):'')+'</span></div><span class="qc-result">'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(qcActionLabel(q.action)):'')+'</span><span class="qc-detail">'+esc(q.detail)+'</span>'+recordShot(latestKindPhoto(rx, qcPhotoKinds(q.kind)))+'</li>').join('')+'</ul>' : '';
   const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><img alt="" src="'+esc(photoSrc(p))+'"><figcaption>'+esc(p.kind)+' · '+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
   const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
   const latestQc = qcRows[0];
@@ -2104,7 +2121,7 @@ function specPage(){
     formulaQc: [
       ['页面目标', ['质检员对已配药或已复核的处方做配方抽检。']],
       ['进入条件', ['处方状态须为已配药或已复核，且理论重量大于 0。新抽检前必须连接电子秤。']],
-      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。点记录进入该处方查询。底部扫描处方。右上角打开蓝牙。']],
+      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。每条记录下方显示该处方配药或复核的拍照图片。点记录进入该处方查询。底部扫描处方。右上角打开蓝牙。']],
       ['办理页', [
         '展示处方、饮片、理论总重和药味数。可切换合格样或偏差样。点「称重」后写入实际重量。未连接电子秤时称重按钮不可用。',
         '实际重量和实际药味都要有值。重量偏差在正负 2% 以内且药味数一致，确认后记为合格，处方状态不变。',
@@ -2114,6 +2131,7 @@ function specPage(){
     decoctQc: [
       ['页面目标', ['质检员对已完成煎煮、尚未发药的处方做药液量抽检。']],
       ['进入条件', ['状态属于已结束煎煮、浓缩中、已结束浓缩、沉淀中、已结束沉淀、已收膏、已打包，并且有理论药液量。已发药和尚未结束煎煮的处方不能抽检。']],
+      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。每条记录下方显示该处方结束煎煮或煎煮的拍照图片。点记录进入该处方查询。底部扫描处方。']],
       ['交互', [
         '填写实际药液量后，页面显示当前偏差。可选择合格或不合格。',
         '实际药液量为空或不大于 0 时提示「请填写实际药液量」。',
@@ -2124,10 +2142,10 @@ function specPage(){
     ],
     patrol: [
       ['页面目标', ['质检员巡检煎药机的运行、卫生和消毒。']],
-      ['列表页', ['展示历史巡检，按时间从新到旧。点记录进入该煎药机。底部扫描煎药机。']],
+      ['列表页', ['展示历史巡检，按时间从新到旧。每条记录下方显示巡检留底图片。点记录进入该煎药机。底部扫描煎药机。']],
       ['办理页', [
         '三项默认都为是。可改为否。保存前确认。',
-        '任一项为否时，结果记为含异常，但不阻断保存。记录写入该煎药机，并出现在列表顶部。',
+        '任一项为否时，结果记为含异常，但不阻断保存。记录写入该煎药机，并出现在列表顶部。最近记录每一步下方也显示留底图片。',
         '结果页可继续巡检下一台。'
       ]]
     ],
@@ -2138,6 +2156,7 @@ function specPage(){
         '流转记录按工序发生顺序展示。没有工序记录时显示「还没有工序记录。」',
         '配药、复核、开始浸泡、先煎、开始煎煮、后下、二煎、结束煎煮、开始浓缩、结束浓缩、开始沉淀、结束沉淀、收膏、打包、发药，每一步下方显示该步拍照图片。浸泡完成、头煎完成等系统计时步骤，以及系统自动开始的沉淀，不显示照片。',
         '留底展示照片。有原图时显示原图，没有原图的旧记录显示该工序留底图。说明包含工序、操作人、时间和备注。',
+        '抽检区每条记录下方也显示拍照图片。配方抽检对应配药或复核照片，煎药抽检对应结束煎煮或煎煮照片。没有原图时显示该工序留底图。',
         '已生成打印任务时，打印标题右侧有「打印」，点击后打印下方标签。',
         '最新抽检合格或没有抽检时，底部可办理下一步。最新抽检不合格时，不显示办理按钮。始终保留「扫描其他处方」。'
       ]]
