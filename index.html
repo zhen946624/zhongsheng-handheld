@@ -262,7 +262,7 @@
   .time b { font-family: var(--serif); font-size: 15px; font-weight: 600; }
   .time span, .time p { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
   .time-shot { margin: 8px 0 0; }
-  .time-shot img { width: 100%; height: 96px; object-fit: cover; display: block; border-radius: 10px; background: #E5E5EA; }
+  .time-shot img { display: block; width: auto; max-width: 100%; height: auto; max-height: 168px; object-fit: contain; border-radius: 10px; background: #F2F2F7; }
   .camera {
     width: 100%; height: 220px; margin: 12px 0; display: grid; place-items: center; align-content: center; gap: 8px;
     position: relative; overflow: hidden; padding: 0;
@@ -1617,7 +1617,7 @@ function qcRecordList(kind){
   if (!rows.length) return '<p class="lead">还没有'+kind+'记录。扫描处方后，结果会留在这里。</p>';
   return rows.map(({rx,q}) => {
     const mark = q.pass ? '合格' : '不合格'+(q.action ? ' · '+qcActionLabel(q.action) : '');
-    return '<div class="todo has-shot"><button type="button" class="todo-main" data-act="goQuery" data-id="'+esc(rx.id)+'"><b>'+esc(rx.patient)+'</b><small>'+esc(rx.type)+' · '+esc(rx.status)+' · '+esc(fmt(q.time))+' · '+esc(q.operator||'')+'</small><small class="todo-detail">'+esc(q.detail||'')+'</small> <em'+(q.pass?'':' class="is-bad"')+'>'+esc(mark)+'</em>'+recordShot(latestKindPhoto(rx, qcPhotoKinds(kind)))+'</button></div>';
+    return '<div class="todo"><button type="button" class="todo-main" data-act="goQuery" data-id="'+esc(rx.id)+'"><b>'+esc(rx.patient)+'</b><small>'+esc(rx.type)+' · '+esc(rx.status)+' · '+esc(fmt(q.time))+' · '+esc(q.operator||'')+'</small><small class="todo-detail">'+esc(q.detail||'')+'</small> <em'+(q.pass?'':' class="is-bad"')+'>'+esc(mark)+'</em></button></div>';
   }).join('');
 }
 function patrolRecordList(){
@@ -2121,7 +2121,7 @@ function specPage(){
     formulaQc: [
       ['页面目标', ['质检员对已配药或已复核的处方做配方抽检。']],
       ['进入条件', ['处方状态须为已配药或已复核，且理论重量大于 0。新抽检前必须连接电子秤。']],
-      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。每条记录下方显示该处方配药或复核的拍照图片。点记录进入该处方查询。底部扫描处方。右上角打开蓝牙。']],
+      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。列表不显示拍照图片。点记录进入该处方查询，查询页再显示流转记录和抽检的拍照图片。底部扫描处方。右上角打开蓝牙。']],
       ['办理页', [
         '展示处方、饮片、理论总重和药味数。可切换合格样或偏差样。点「称重」后写入实际重量。未连接电子秤时称重按钮不可用。',
         '实际重量和实际药味都要有值。重量偏差在正负 2% 以内且药味数一致，确认后记为合格，处方状态不变。',
@@ -2131,7 +2131,7 @@ function specPage(){
     decoctQc: [
       ['页面目标', ['质检员对已完成煎煮、尚未发药的处方做药液量抽检。']],
       ['进入条件', ['状态属于已结束煎煮、浓缩中、已结束浓缩、沉淀中、已结束沉淀、已收膏、已打包，并且有理论药液量。已发药和尚未结束煎煮的处方不能抽检。']],
-      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。每条记录下方显示该处方结束煎煮或煎煮的拍照图片。点记录进入该处方查询。底部扫描处方。']],
+      ['列表页', ['未选处方时展示历史记录，按时间从新到旧。列表不显示拍照图片。点记录进入该处方查询，查询页再显示流转记录和抽检的拍照图片。底部扫描处方。']],
       ['交互', [
         '填写实际药液量后，页面显示当前偏差。可选择合格或不合格。',
         '实际药液量为空或不大于 0 时提示「请填写实际药液量」。',
@@ -2154,7 +2154,7 @@ function specPage(){
       ['未扫描', ['页面只提供「扫描处方」。没有手工搜索框。']],
       ['已扫描', [
         '流转记录按工序发生顺序展示。没有工序记录时显示「还没有工序记录。」',
-        '配药、复核、开始浸泡、先煎、开始煎煮、后下、二煎、结束煎煮、开始浓缩、结束浓缩、开始沉淀、结束沉淀、收膏、打包、发药，每一步下方显示该步拍照图片。浸泡完成、头煎完成等系统计时步骤，以及系统自动开始的沉淀，不显示照片。',
+        '配药、复核、开始浸泡、先煎、开始煎煮、后下、二煎、结束煎煮、开始浓缩、结束浓缩、开始沉淀、结束沉淀、收膏、打包、发药，每一步下方显示该步拍照图片。图片按原比例完整显示，高度不超过 168 像素。浸泡完成、头煎完成等系统计时步骤，以及系统自动开始的沉淀，不显示照片。',
         '留底展示照片。有原图时显示原图，没有原图的旧记录显示该工序留底图。说明包含工序、操作人、时间和备注。',
         '抽检区每条记录下方也显示拍照图片。配方抽检对应配药或复核照片，煎药抽检对应结束煎煮或煎煮照片。没有原图时显示该工序留底图。',
         '已生成打印任务时，打印标题右侧有「打印」，点击后打印下方标签。',
