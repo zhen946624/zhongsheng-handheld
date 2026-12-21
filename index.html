@@ -259,6 +259,8 @@
   .time div { display: flex; justify-content: space-between; gap: 8px; }
   .time b { font-family: var(--serif); font-size: 15px; font-weight: 600; }
   .time span, .time p { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+  .time-shot { margin: 8px 0 0; }
+  .time-shot img { width: 100%; height: 96px; object-fit: cover; display: block; border-radius: 10px; background: #E5E5EA; }
   .camera {
     width: 100%; height: 220px; margin: 12px 0; display: grid; place-items: center; align-content: center; gap: 8px;
     position: relative; overflow: hidden; padding: 0;
@@ -1131,10 +1133,57 @@ function rxInfo(rx){
   if (!rx) return '';
   return slip(rx)+herbList(rx.herbs);
 }
+function photoKindsForLog(log){
+  if (!log) return null;
+  if (log.action==='配药' && /确认重复配药/.test(log.detail||'')) return null;
+  if (log.action==='开始沉淀' && log.operator==='系统') return null;
+  const map = {
+    '配药':['配药'], '复核':['复核'], '开始浸泡':['浸泡'], '先煎':['先煎'], '开始煎煮':['煎煮'],
+    '后下':['后下'], '开始二煎':['二煎'], '结束煎煮':['结束煎煮'], '开始浓缩':['浓缩'],
+    '结束浓缩':['结束浓缩'], '开始沉淀':['沉淀'], '结束沉淀':['结束沉淀'], '收膏':['收膏'],
+    '打包':['打包','另包'], '发药':['发药']
+  };
+  return map[log.action] || null;
+}
+function demoPhotoSrc(kind){
+  const label = String(kind||'留底');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#E8E4DC"/><rect x="16" y="16" width="288" height="148" rx="12" fill="#F6F3ED"/><path d="M118 78h84c-3 18-18 30-42 30s-39-12-42-30z" fill="none" stroke="#8E8E93" stroke-width="2"/><path d="M132 78c3-12 12-20 20-22M188 56c8 3 16 11 20 22" fill="none" stroke="#8E8E93" stroke-width="2"/><text x="160" y="136" text-anchor="middle" fill="#636366" font-size="16" font-family="sans-serif">'+label+'留底</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function photoSrc(photo){
+  return (photo && photo.src) ? photo.src : demoPhotoSrc(photo && photo.kind);
+}
+function assignTimelinePhotos(rx, logs){
+  const photos = rx.photos || [];
+  const used = photos.map(function(){ return false; });
+  const assigned = logs.map(function(){ return null; });
+  logs.forEach(function(log, li){
+    const kinds = photoKindsForLog(log);
+    if (!kinds) return;
+    let best = -1, bestDelta = Infinity;
+    photos.forEach(function(p, i){
+      if (used[i] || kinds.indexOf(p.kind)<0) return;
+      const delta = Math.abs((p.time||0) - (log.time||0));
+      if (delta < bestDelta) { best = i; bestDelta = delta; }
+    });
+    if (best >= 0 && bestDelta <= 10*60*1000) { used[best] = true; assigned[li] = photos[best]; }
+  });
+  logs.forEach(function(log, li){
+    const kinds = photoKindsForLog(log);
+    if (!kinds || assigned[li]) return;
+    assigned[li] = { kind: kinds[0], src: '' };
+  });
+  return assigned;
+}
 function timeline(rx){
   const logs = (rx.logs||[]).filter(l => l.action!=='配方抽检' && l.action!=='煎药抽检' && l.action!=='补药');
   if (!logs.length) return '<h2 class="sec">流转记录</h2><p class="lead">还没有工序记录。</p>';
-  return '<h2 class="sec">流转记录</h2><ol class="time">'+logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
+  const photos = assignTimelinePhotos(rx, logs);
+  return '<h2 class="sec">流转记录</h2><ol class="time">'+logs.map(function(l, i){
+    const photo = photos[i];
+    const shot = photo ? '<figure class="time-shot"><img alt="" src="'+esc(photoSrc(photo))+'"></figure>' : '';
+    return '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p>'+shot+'</li>';
+  }).join('')+'</ol>';
 }
 function errHtml(){ return ui.inlineError ? '<p class="err">'+esc(ui.inlineError)+'</p>' : ''; }
 function flashHtml(){
@@ -1593,7 +1642,7 @@ function viewQuery(){
   if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条形码或二维码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qcRows = (rx.qc||[]).slice().sort((a,b) => (b.time||0) - (a.time||0));
   const qc = qcRows.length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+qcRows.map(q => '<li class="qc-item"><div class="qc-who"><span class="qc-name">'+esc(q.operator||'')+'</span><span>'+esc(q.time?fmt(q.time):'')+'</span></div><span class="qc-result">'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(qcActionLabel(q.action)):'')+'</span><span class="qc-detail">'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
-  const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot">'+(p.src?'<img alt="" src="'+p.src+'">':'<div class="shot-frame">'+esc(p.kind)+'</div>')+'<figcaption>'+esc(p.kind)+' · '+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
+  const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><img alt="" src="'+esc(photoSrc(p))+'"><figcaption>'+esc(p.kind)+' · '+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
   const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
   const latestQc = qcRows[0];
   const queryNext = latestQc && !latestQc.pass ? '' : nextStepControl(rx);
@@ -1777,7 +1826,7 @@ function specGlobal(){
     '各工序底部保持原来的操作按钮，不改成「拍照上传」。扫描前如果还没有照片，提示「扫描前请先拍照留存。」确认完成前如果还没有照片，提示「确认完成前请先拍照留存。」已上传的图片可以删除，删除后需重新拍照。照片写入该处方留底，查询页显示图片、工序、操作人、时间和说明。进入下一工序要重新拍照。',
     '需要拍照的确认包括：配药、复核、开始浸泡、先煎、开始煎煮、后下、二煎、结束煎煮、开始浓缩、结束浓缩、开始沉淀、结束沉淀、收膏、打包、发药。复核沿用「拍照留底」。抽检和机器巡检不要求拍照。',
     '配药扫描、浸泡查询、先煎后下、浓缩收膏带日期筛选。未完成待办只出现在当天。其他日期只显示该日处方号对应的已完成记录，没有则提示当天没有待办。打包发药不带日期筛选。',
-    '查询页「流转记录」只显示工序记录，不含配方抽检、煎药抽检和内部配药动作。抽检结果单独列在「抽检」，按时间从新到旧。若最新一条抽检不合格，查询页不显示办理下一步，只保留「扫描其他处方」。业务队列仍允许按退回路径继续办理。'
+    '查询页「流转记录」只显示工序记录，不含配方抽检、煎药抽检和内部配药动作。需要拍照的工序，记录下方显示该步拍照图片。抽检结果单独列在「抽检」，按时间从新到旧。若最新一条抽检不合格，查询页不显示办理下一步，只保留「扫描其他处方」。业务队列仍允许按退回路径继续办理。'
   ]);
 }
 function specModal(){
@@ -2087,7 +2136,8 @@ function specPage(){
       ['未扫描', ['页面只提供「扫描处方」。没有手工搜索框。']],
       ['已扫描', [
         '流转记录按工序发生顺序展示。没有工序记录时显示「还没有工序记录。」',
-        '留底展示照片。有图片时显示图片，没有图片的旧记录显示工序名。说明包含工序、操作人、时间和备注。',
+        '配药、复核、开始浸泡、先煎、开始煎煮、后下、二煎、结束煎煮、开始浓缩、结束浓缩、开始沉淀、结束沉淀、收膏、打包、发药，每一步下方显示该步拍照图片。浸泡完成、头煎完成等系统计时步骤，以及系统自动开始的沉淀，不显示照片。',
+        '留底展示照片。有原图时显示原图，没有原图的旧记录显示该工序留底图。说明包含工序、操作人、时间和备注。',
         '已生成打印任务时，打印标题右侧有「打印」，点击后打印下方标签。',
         '最新抽检合格或没有抽检时，底部可办理下一步。最新抽检不合格时，不显示办理按钮。始终保留「扫描其他处方」。'
       ]]
