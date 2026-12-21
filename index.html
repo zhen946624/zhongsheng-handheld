@@ -907,7 +907,7 @@ function buildDb(){
     makeRx({ id:'CF20261215027', patient:'周以宁', gender:'女', age:36, diagnosis:'脾虚湿困', type:'代煎', status:'已复核', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'150****2284', address:'杭州市西湖区文三路 90 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'茯苓',amount:'15g'},{name:'甘草',amount:'6g'}] }),
     makeRx({ id:'CF20261215028', patient:'顾小满', gender:'女', age:57, diagnosis:'肾阳不足', type:'代煎', status:'已浸泡', bucketId:'BK-04', doctor:'顾养正', decoctMinutes:40, theoryVolume:420, phone:'136****5509', address:'杭州市拱墅区莫干山路 120 号', herbs:[{name:'制附子',amount:'9g',tag:'先煎'},{name:'肉桂',amount:'3g'},{name:'熟地黄',amount:'15g'},{name:'山茱萸',amount:'12g'}], timers:{ soak:{ start:now-2*H, minutes:30, done:true, acked:true } } }),
     makeRx({ id:'CF20261215029', patient:'陈伯言', age:64, diagnosis:'气血亏虚', type:'代煎', status:'已先煎', didPre:true, bucketId:'BK-05', doctor:'何清和', decoctMinutes:35, theoryVolume:400, phone:'137****8840', address:'杭州市西湖区保俶路 22 号', herbs:[{name:'黄芪',amount:'20g'},{name:'当归',amount:'10g'},{name:'制附子',amount:'6g',tag:'先煎'}] }),
-    makeRx({ id:'CF20261215030', patient:'林知夏', gender:'女', age:33, diagnosis:'外感风热', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'131****2298', address:'杭州市滨江区江虹路 15 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'薄荷',amount:'6g'}], timers:{ decoct:{ start:now-8*60000, minutes:25, done:false } } }),
+    makeRx({ id:'CF20261215030', patient:'林知夏', gender:'女', age:33, diagnosis:'外感风热', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'梁知夏', decoctMinutes:25, theoryVolume:360, phone:'131****2298', address:'杭州市滨江区江虹路 15 号', herbs:[{name:'金银花',amount:'12g'},{name:'连翘',amount:'10g'},{name:'薄荷',amount:'6g',tag:'后下'}], timers:{ decoct:{ start:now-8*60000, minutes:25, done:false } } }),
     makeRx({ id:'CF20261215031', patient:'苏晚晴', gender:'女', age:45, diagnosis:'肝胃不和', type:'代煎', status:'煎煮中', machineId:'MJ-02', doctor:'叶含章', decoctMinutes:30, theoryVolume:400, phone:'139****4418', address:'杭州市上城区清泰街 6 号', herbs:[{name:'柴胡',amount:'10g'},{name:'白芍',amount:'12g'},{name:'砂仁',amount:'6g',tag:'后下'}], timers:{ decoct:{ start:now-6*60000, minutes:30, done:false } } }),
     makeRx({ id:'CF20261215032', patient:'吴伯年', age:70, diagnosis:'脾肾两虚', type:'代煎', status:'煎煮中', machineId:'MJ-01', doctor:'裴景行', decoctMinutes:40, secondMinutes:20, theoryVolume:450, phone:'158****6621', address:'杭州市拱墅区大关路 9 号', herbs:[{name:'党参',amount:'15g'},{name:'白术',amount:'12g'},{name:'熟地黄',amount:'15g'}], timers:{ decoct:{ start:now-50*60000, minutes:40, done:true, acked:true } } }),
     makeRx({ id:'CF20261215033', patient:'郑远山', age:52, diagnosis:'痰热内扰', type:'代煎', status:'二煎中', machineId:'MJ-02', secondStarted:true, doctor:'韩疏影', decoctMinutes:30, secondMinutes:20, theoryVolume:400, phone:'133****9088', address:'杭州市西湖区天目山路 48 号', herbs:[{name:'黄芩',amount:'10g'},{name:'半夏',amount:'9g'},{name:'茯苓',amount:'12g'}], timers:{ decoct:{ start:now-2*H, minutes:30, done:true, acked:true }, second:{ start:now-30*60000, minutes:20, done:true, acked:true } } }),
@@ -1499,6 +1499,14 @@ function viewQuery(){
   const queryNext = latestQc && !latestQc.pass ? '' : nextStepControl(rx);
   return shell({ title:'处方查询', back:true, body: slip(rx)+'<h2 class="sec">饮片</h2>'+herbList(rx.herbs)+timeline(rx)+qc+photos+job, foot: queryNext+'<button type="button" class="btn ghost" data-act="openScan" data-ctx="query">扫描其他处方</button>' });
 }
+function resultLead(r, rx){
+  if (rx && r && r.title==='煎煮已结束' && rx.status==='已结束煎煮') {
+    if (rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes') return '本方需要浓缩，请开始浓缩';
+    if (rx.concPath==='no') return '已选择直接打包，下一工序 · 打包 · 包装岗';
+    if (rx.type!=='膏方代煎') return '可以开始浓缩，也可以直接打包';
+  }
+  return (r && r.sub) || '';
+}
 function viewResult(){
   const r = ui.result || { title:'已完成', actions:[] };
   const rx = r.rxId ? findRx(r.rxId) : null;
@@ -1506,7 +1514,7 @@ function viewResult(){
   const next = rx ? nextStepControl(rx) : '';
   const nextBtn = next.indexOf('<button')>=0;
   const acts = (r.actions||[]).map(a => '<button type="button" class="btn '+(a.primary && !nextBtn ?'primary':'ghost')+'" data-act="'+esc(a.act)+'"'+(a.id?' data-id="'+esc(a.id)+'"':'')+'>'+esc(a.label)+'</button>').join('');
-  return shell({ title:'操作结果', back:true, body:'<div class="result-hero"><div class="big-seal">'+esc(r.seal||'成')+'</div><h2>'+esc(r.title)+'</h2><p class="lead">'+esc(r.sub||'')+'</p></div>'+(rx?slip(rx):'')+(r.extra||'')+lines, foot: next+acts });
+  return shell({ title:'操作结果', back:true, body:'<div class="result-hero"><div class="big-seal">'+esc(r.seal||'成')+'</div><h2>'+esc(r.title)+'</h2><p class="lead">'+esc(resultLead(r, rx))+'</p></div>'+(rx?slip(rx):'')+(r.extra||'')+lines, foot: next+acts });
 }
 
 const views = {
