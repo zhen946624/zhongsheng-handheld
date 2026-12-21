@@ -1572,7 +1572,7 @@ function viewConc(which){
   return shell({
     title: start?'开始浓缩':'结束浓缩', back:true,
     body: rxInfo(rx)+(start? field('volumeBefore','浓缩前体积', ui.draft.volumeBefore||'', 'ml') : '<p class="lead">浓缩前体积 '+(rx.volumeBefore||'—')+' ml</p>'+field('volumeAfter','浓缩后体积', ui.draft.volumeAfter||'', 'ml'))+photoPanel()+errHtml(),
-    foot: photoActions('<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">'+(start?'开始浓缩':'保存')+'</button>')
+    foot: photoActions('<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">'+(start?'开始浓缩':'结束浓缩')+'</button>')
   });
 }
 function viewSettleBegin(){
@@ -2081,7 +2081,7 @@ function specPage(){
       ['页面目标', ['浓缩进行中时填写浓缩后体积并结束浓缩。']],
       ['交互', [
         '页面展示浓缩前体积。浓缩后体积为空或不大于 0 时提示「请填写浓缩后体积」。浓缩后体积大于或等于浓缩前体积时提示「浓缩后体积需小于浓缩前体积」。',
-        '底部按钮是「保存」。未拍照就点它，提示「确认完成前请先拍照留存。」拍照后图片可以删除。写入结束浓缩照片。',
+        '底部按钮是「结束浓缩」。未拍照就点它，提示「确认完成前请先拍照留存。」拍照后图片可以删除。写入结束浓缩照片。',
         '普通代煎结束后状态为已结束浓缩，下一工序打包。膏方代煎结束后自动开始沉淀 40 分钟。'
       ]]
     ],
