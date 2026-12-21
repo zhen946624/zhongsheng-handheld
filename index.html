@@ -1572,7 +1572,7 @@ function viewConc(which){
   return shell({
     title: start?'开始浓缩':'结束浓缩', back:true,
     body: rxInfo(rx)+(start? field('volumeBefore','浓缩前体积', ui.draft.volumeBefore||'', 'ml') : '<p class="lead">浓缩前体积 '+(rx.volumeBefore||'—')+' ml</p>'+field('volumeAfter','浓缩后体积', ui.draft.volumeAfter||'', 'ml'))+photoPanel()+errHtml(),
-    foot: photoActions('<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">保存</button>')
+    foot: photoActions('<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">'+(start?'开始浓缩':'保存')+'</button>')
   });
 }
 function viewSettleBegin(){
@@ -2073,7 +2073,7 @@ function specPage(){
       ['进入', ['必须浓缩的处方从已结束煎煮进入。未强制浓缩的处方，只有在选择「开始浓缩」后才能打开本页；此时状态仍是已结束煎煮。']],
       ['交互', [
         '浓缩前体积默认带出理论药液量，单位 ml 在输入框内。体积为空或不大于 0 时提示「请填写浓缩前体积」。',
-        '底部按钮是「保存」。未拍照就点它，提示「确认完成前请先拍照留存。」拍照后图片可以删除。确认后状态变为浓缩中，浓缩路径记为需要浓缩，写入浓缩照片。',
+        '底部按钮是「开始浓缩」。未拍照就点它，提示「确认完成前请先拍照留存。」拍照后图片可以删除。确认后状态变为浓缩中，浓缩路径记为需要浓缩，写入浓缩照片。',
         '结果页提示完成后扫描处方，填写浓缩后体积。'
       ]]
     ],
