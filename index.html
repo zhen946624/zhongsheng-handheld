@@ -317,6 +317,7 @@
   .manual-scan input::placeholder { color: #8E8E93; font-size: 13px; }
   .shot figcaption { color: var(--muted); font-size: 12px; }
   .shot-frame { height: 120px; display: grid; place-items: center; background: #E5E5EA; color: var(--moss); font-family: var(--sans); border-radius: 12px; }
+  .shot img { width: 100%; height: 160px; object-fit: cover; display: block; border-radius: 12px; background: #E5E5EA; }
   aside { background: rgba(255,255,255,.92); color: var(--ink); border-right: 1px solid rgba(60,60,67,.12); border-left: 0; }
   aside h1, .flow-block h2, .meta-now b { letter-spacing: -0.02em; }
   .aside-kicker { color: #007AFF; letter-spacing: .18em; }
@@ -1020,10 +1021,32 @@ function icon(name){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[name]||'')+'</svg>';
 }
 function cameraBox(emptyLabel, shotLabel){
-  if (ui.draft.shot && ui.draft.photo) {
+  if (ui.draft && ui.draft.shot && ui.draft.photo) {
     return '<button type="button" class="camera is-shot" data-act="pickPhoto"><img alt="" src="'+ui.draft.photo+'"><span>'+esc(shotLabel)+'</span></button>';
   }
   return '<button type="button" class="camera" data-act="pickPhoto">'+bowl()+'<span>'+esc(emptyLabel)+'</span></button>';
+}
+function photoReady(){
+  return !!(ui.draft && ui.draft.shot && ui.draft.photo);
+}
+function requirePhoto(){
+  if (photoReady()) return true;
+  ui.modal = null;
+  ui.inlineError = '请先拍照上传';
+  render();
+  return false;
+}
+function saveStepPhoto(rx, kind, caption){
+  if (!rx || !photoReady()) return;
+  if (!rx.photos) rx.photos = [];
+  rx.photos.push({ kind: kind, operator: user.name, time: Date.now(), caption: caption || '拍照上传', src: ui.draft.photo });
+}
+function photoPanel(){
+  return '<p class="lead">确认完成前请拍照上传。</p>'+cameraBox('拍照上传', '已拍照上传');
+}
+function photoActions(confirmHtml){
+  if (!photoReady()) return '<button type="button" class="btn primary" data-act="pickPhoto">拍照上传</button>';
+  return confirmHtml+'<button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
 }
 function openPhotoPicker(){
   const input = document.createElement('input');
@@ -1343,8 +1366,8 @@ function viewQueue(){
 }
 function viewDispense(){
   const rx = currentRx();
-  const body = (rx?rxInfo(rx):'')+'<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+errHtml();
-  const foot = '<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>';
+  const body = (rx?rxInfo(rx):'')+'<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+photoPanel()+errHtml();
+  const foot = photoActions('<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>');
   return shell({ title:'配药扫描', back:true, body, foot });
 }
 function viewDup(){
@@ -1369,7 +1392,7 @@ function viewBind(){
 function viewSoak(){
   const rx = currentRx();
   const alert = needPre(rx) ? '<div class="warnbox"><b>浸泡提示</b><p>本方含先煎药品：'+esc(hasTag(rx,'先煎')?rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、'):'饮片未录入，浸泡完成后需手动选择')+'。浸泡完成后请先煎，再开始煎煮。</p></div>' : '';
-  return shell({ title:'开始浸泡', back:true, body: rxInfo(rx)+alert+'<p class="lead">浸泡时长 '+rx.soakMinutes+' 分钟。确认后开始计时。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSoak">开始浸泡</button>' });
+  return shell({ title:'开始浸泡', back:true, body: rxInfo(rx)+alert+'<p class="lead">浸泡时长 '+rx.soakMinutes+' 分钟。确认后开始计时。</p>'+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="askSoak">开始浸泡</button>') });
 }
 function nextStepControl(rx){
   const p = plan(rx);
@@ -1423,39 +1446,39 @@ function viewHerbAction(mode){
   const body = variant==='confirm'
     ? '<p class="lead">处方已录入'+tag+'药品。扫描处方后确认完成本工序。</p>'
     : '<p class="lead">该处方未录入这些药品，请从全部'+tag+'药中选择，至少一种，再扫描处方确认。</p>'+drugPick(mode==='pre'?PRE_CATALOG:AFTER_CATALOG);
-  return shell({ title: tag, back:true, body: rxInfo(rx)+body+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="'+(mode==='pre'?'herb-pre':'herb-after')+'">扫描处方</button>' });
+  return shell({ title: tag, back:true, body: rxInfo(rx)+body+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="openScan" data-ctx="'+(mode==='pre'?'herb-pre':'herb-after')+'">扫描处方</button>') });
 }
 function viewDecoct(){
   const rx = currentRx();
   const warn = (needPre(rx) && !rx.didPre) ? '<div class="warnbox"><p>本方尚未先煎。可以改为先煎，也可以继续开始煎煮。</p><button type="button" class="altbtn" data-act="goPre">改为先煎</button></div>' : '';
   const m = findMachine(ui.draft.machineId);
   const picked = m ? '<div class="picked"><b>'+esc(m.name)+'</b><span>'+esc(m.id)+' · '+esc(m.area)+'</span></div>' : '';
-  return shell({ title:'开始煎煮', back:true, body: rxInfo(rx)+warn+field('minutes','煎药时间（可修改）', ui.draft.minutes||'', '分钟')+picked+errHtml(), foot:'<button type="button" class="btn ghost" data-act="openScan" data-ctx="machine">扫描煎药机</button><button type="button" class="btn primary" data-act="askDecoct" '+(m?'':'disabled')+'>开始煎煮</button>' });
+  return shell({ title:'开始煎煮', back:true, body: rxInfo(rx)+warn+field('minutes','煎药时间（可修改）', ui.draft.minutes||'', '分钟')+picked+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn ghost" data-act="openScan" data-ctx="machine">扫描煎药机</button><button type="button" class="btn primary" data-act="askDecoct" '+(m?'':'disabled')+'>开始煎煮</button>') });
 }
 function viewSecond(){
   const rx = currentRx();
   const warn = (needAfter(rx) && !rx.didAfter) ? '<div class="warnbox"><p>本方还有后下药品未处理。</p><button type="button" class="altbtn" data-act="goAfter">去后下</button></div>' : '';
-  return shell({ title:'二煎', back:true, body: rxInfo(rx)+'<p class="lead">头煎已完成。本方有二煎时间，确认后开始二煎。</p>'+warn+field('second','二煎时间（可修改）', ui.draft.second||'', '分钟')+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSecond">开始二煎</button>' });
+  return shell({ title:'二煎', back:true, body: rxInfo(rx)+'<p class="lead">头煎已完成。本方有二煎时间，确认后开始二煎。</p>'+warn+field('second','二煎时间（可修改）', ui.draft.second||'', '分钟')+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="askSecond">开始二煎</button>') });
 }
 function viewEnd(){
   const rx = currentRx();
   const warn = (needAfter(rx) && !rx.didAfter) ? '<div class="warnbox"><p>本方含后下药品，尚未后下。仍可结束煎煮。</p><button type="button" class="altbtn" data-act="goAfter">去后下</button></div>' : '';
   const mustConc = rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes';
   const paste = rx.type==='膏方代煎' && !mustConc ? '<p class="lead">确认后将自动开始沉淀。</p>' : (mustConc ? '<p class="lead">本方需要浓缩，结束后进入浓缩。</p>' : '');
-  return shell({ title:'结束煎煮', back:true, body: rxInfo(rx)+warn+paste+'<p class="lead">头煎'+(rx.secondMinutes? '与二煎均已':'已')+'完成。煎药机 '+(rx.machineId||'—')+'。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askEnd">结束煎煮</button>' });
+  return shell({ title:'结束煎煮', back:true, body: rxInfo(rx)+warn+paste+'<p class="lead">头煎'+(rx.secondMinutes? '与二煎均已':'已')+'完成。煎药机 '+(rx.machineId||'—')+'。</p>'+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="askEnd">结束煎煮</button>') });
 }
 function viewConc(which){
   const rx = currentRx();
   const start = which==='start';
   return shell({
     title: start?'开始浓缩':'结束浓缩', back:true,
-    body: rxInfo(rx)+(start? field('volumeBefore','浓缩前体积', ui.draft.volumeBefore||'', 'ml') : '<p class="lead">浓缩前体积 '+(rx.volumeBefore||'—')+' ml</p>'+field('volumeAfter','浓缩后体积', ui.draft.volumeAfter||'', 'ml'))+errHtml(),
-    foot:'<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">保存</button>'
+    body: rxInfo(rx)+(start? field('volumeBefore','浓缩前体积', ui.draft.volumeBefore||'', 'ml') : '<p class="lead">浓缩前体积 '+(rx.volumeBefore||'—')+' ml</p>'+field('volumeAfter','浓缩后体积', ui.draft.volumeAfter||'', 'ml'))+photoPanel()+errHtml(),
+    foot: photoActions('<button type="button" class="btn primary" data-act="'+(start?'askConcStart':'askConcEnd')+'">保存</button>')
   });
 }
 function viewSettleBegin(){
   const rx = currentRx();
-  return shell({ title:'开始沉淀', back:true, body: rxInfo(rx)+'<p class="lead">膏方结束煎煮后需要沉淀 40 分钟。确认后开始计时。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askSettleBegin">开始沉淀</button>' });
+  return shell({ title:'开始沉淀', back:true, body: rxInfo(rx)+'<p class="lead">膏方结束煎煮后需要沉淀 40 分钟。确认后开始计时。</p>'+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="askSettleBegin">开始沉淀</button>') });
 }
 function viewSettle(){
   const rx = currentRx();
@@ -1463,24 +1486,23 @@ function viewSettle(){
   const when = started ? '开始时间 '+started+'。' : '';
   const ready = timerDone(rx, 'settle');
   const note = ready ? '确认沉淀完成后结束。' : remainText(rx, 'settle')+'，到时后再结束沉淀。';
-  const foot = ready ? '<button type="button" class="btn primary" data-act="askSettle">结束沉淀</button>' : '';
-  return shell({ title:'沉淀', back:true, body: rxInfo(rx)+'<div class="okbox"><b>沉淀已开始</b><p>'+when+note+'</p></div>'+errHtml(), foot });
+  const foot = ready ? photoActions('<button type="button" class="btn primary" data-act="askSettle">结束沉淀</button>') : '';
+  return shell({ title:'沉淀', back:true, body: rxInfo(rx)+'<div class="okbox"><b>沉淀已开始</b><p>'+when+note+'</p></div>'+(ready?photoPanel():'')+errHtml(), foot });
 }
 function viewPaste(){
   const rx = currentRx();
-  return shell({ title:'收膏', back:true, body: rxInfo(rx)+'<p class="lead">沉淀已结束。确认膏体已收取，且分装信息与处方一致。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askPaste">确认收膏</button>' });
+  return shell({ title:'收膏', back:true, body: rxInfo(rx)+'<p class="lead">沉淀已结束。确认膏体已收取，且分装信息与处方一致。</p>'+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="askPaste">确认收膏</button>') });
 }
 function viewPack(){
   const rx = currentRx();
   const special = hasTag(rx,'另包');
-  const shot = !!ui.draft.shot;
-  const photo = special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>'+cameraBox('拍照另包药品','另包已拍照') : '';
-  const foot = (special && !shot ? '<button type="button" class="btn primary" data-act="pickPhoto">拍照另包留底</button>' : '<button type="button" class="btn primary" data-act="askPack">确认打包并打印</button>');
+  const photo = (special ? '<p class="lead">本方有另包药品，打包前需要拍照留底。</p>' : '')+photoPanel();
+  const foot = photoActions('<button type="button" class="btn primary" data-act="askPack">确认打包并打印</button>');
   return shell({ title:'打包', back:true, body: rxInfo(rx)+photo+'<p class="lead">完成后自动发送标签打印任务，共 '+rx.doses+' 份。</p>'+errHtml(), foot });
 }
 function viewShip(){
   const rx = currentRx();
-  return shell({ title:'发药', back:true, body: rxInfo(rx)+'<dl class="kv"><div><dt>取药方式</dt><dd>'+esc(rx.deliver)+'</dd></div><div><dt>电话</dt><dd>'+esc(rx.phone||'—')+'</dd></div><div><dt>地址</dt><dd>'+esc(rx.address||'到店自取')+'</dd></div><div><dt>数量</dt><dd>'+rx.doses+(rx.doseUnit||'剂')+'</dd></div></dl><p class="lead">核对患者、数量和标签后再发药。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="askShip">核对并发药</button>' });
+  return shell({ title:'发药', back:true, body: rxInfo(rx)+'<dl class="kv"><div><dt>取药方式</dt><dd>'+esc(rx.deliver)+'</dd></div><div><dt>电话</dt><dd>'+esc(rx.phone||'—')+'</dd></div><div><dt>地址</dt><dd>'+esc(rx.address||'到店自取')+'</dd></div><div><dt>数量</dt><dd>'+rx.doses+(rx.doseUnit||'剂')+'</dd></div></dl><p class="lead">核对患者、数量和标签后再发药。</p>'+photoPanel()+errHtml(), foot: photoActions('<button type="button" class="btn primary" data-act="askShip">核对并发药</button>') });
 }
 function qcActionLabel(action){
   return action==='补药' ? '配药' : action;
@@ -1538,7 +1560,7 @@ function viewQuery(){
   if (!rx) return shell({ title:'处方查询', back:true, body:'<p class="lead">扫描处方条形码或二维码，查看这张处方的流程记录。</p>'+errHtml(), foot:'<button type="button" class="btn primary" data-act="openScan" data-ctx="query">扫描处方</button>' });
   const qcRows = (rx.qc||[]).slice().sort((a,b) => (b.time||0) - (a.time||0));
   const qc = qcRows.length ? '<h2 class="sec">抽检</h2><ul class="herbs">'+qcRows.map(q => '<li class="qc-item"><div class="qc-who"><span class="qc-name">'+esc(q.operator||'')+'</span><span>'+esc(q.time?fmt(q.time):'')+'</span></div><span class="qc-result">'+esc(q.kind)+(q.pass?' 合格':' 不合格')+(q.action?' · '+esc(qcActionLabel(q.action)):'')+'</span><span class="qc-detail">'+esc(q.detail)+'</span></li>').join('')+'</ul>' : '';
-  const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot"><div class="shot-frame">'+esc(p.kind)+'</div><figcaption>'+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
+  const photos = (rx.photos||[]).length ? '<h2 class="sec">留底</h2>'+rx.photos.map(p => '<figure class="shot">'+(p.src?'<img alt="" src="'+p.src+'">':'<div class="shot-frame">'+esc(p.kind)+'</div>')+'<figcaption>'+esc(p.kind)+' · '+esc(p.operator)+' · '+fmt(p.time)+' · '+esc(p.caption||'')+'</figcaption></figure>').join('') : '';
   const job = rx.printJob ? '<h2 class="sec">打印<button type="button" class="print-act" data-act="printLabel" data-id="'+esc(rx.id)+'">打印</button></h2>'+labelHtml(rx) : '';
   const latestQc = qcRows[0];
   const queryNext = latestQc && !latestQc.pass ? '' : nextStepControl(rx);
@@ -1870,7 +1892,7 @@ function openDispense(pendingId){
   if (!pendingId && ui.screen.name==='result') {
     ui.screen = { name:'queue', card:'openDispense', tab:'dispense' };
   }
-  ui.draft = { empNo:user.no, empName:user.name, pendingRx: pendingId||'' };
+  ui.draft = { empNo:user.no, empName:user.name, pendingRx: pendingId||'', shot:false, photo:'' };
   ui.inlineError = '';
   if (!pendingId) {
     ui.modal = { type:'scan', context:'dispense-rx' };
@@ -1882,42 +1904,42 @@ function openDispense(pendingId){
 }
 function openReview(rx){
   ui.focusId = rx.id;
-  ui.draft = { shot:false, failReason:'' };
+  ui.draft = { shot:false, photo:'', failReason:'' };
   ui.screen = { name:'review', rxId:rx.id };
   ui.inlineError = '';
   render();
 }
 function openBind(rx){ ui.focusId=rx.id; ui.draft={ bucketId:'' }; ui.screen={name:'bind', rxId:rx.id}; ui.inlineError=''; render(); }
-function openSoak(rx){ ui.focusId=rx.id; ui.draft={}; ui.screen={name:'soak', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSoak(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'soak', rxId:rx.id}; ui.inlineError=''; render(); }
 function openDecoct(rx){
   ui.focusId=rx.id;
-  ui.draft={ minutes:String(rx.decoctMinutes||40), machineId:'' };
+  ui.draft={ minutes:String(rx.decoctMinutes||40), machineId:'', shot:false, photo:'' };
   ui.screen={name:'decoct', rxId:rx.id};
   ui.inlineError='';
   render();
 }
-function openSecond(rx){ ui.focusId=rx.id; ui.draft={ second:String(rx.secondMinutes||20) }; ui.screen={name:'second', rxId:rx.id}; ui.inlineError=''; render(); }
-function openEnd(rx){ ui.focusId=rx.id; ui.draft={}; ui.screen={name:'end', rxId:rx.id}; ui.inlineError=''; render(); }
-function openConcStart(rx){ ui.focusId=rx.id; ui.draft={ volumeBefore:String(rx.theoryVolume||400) }; ui.screen={name:'concStart', rxId:rx.id}; ui.inlineError=''; render(); }
-function openConcEnd(rx){ ui.focusId=rx.id; ui.draft={ volumeAfter:String(Math.round((rx.volumeBefore||rx.theoryVolume||400)*0.5)) }; ui.screen={name:'concEnd', rxId:rx.id}; ui.inlineError=''; render(); }
-function openSettle(rx){ ui.focusId=rx.id; ui.screen={name:'settle', rxId:rx.id}; ui.inlineError=''; render(); }
-function openSettleBegin(rx){ ui.focusId=rx.id; ui.screen={name:'settleBegin', rxId:rx.id}; ui.inlineError=''; render(); }
-function openPaste(rx){ ui.focusId=rx.id; ui.screen={name:'paste', rxId:rx.id}; ui.inlineError=''; render(); }
-function openPack(rx){ ui.focusId=rx.id; ui.draft={ shot:false }; ui.screen={name:'pack', rxId:rx.id}; ui.inlineError=''; render(); }
-function openShip(rx){ ui.focusId=rx.id; ui.screen={name:'ship', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSecond(rx){ ui.focusId=rx.id; ui.draft={ second:String(rx.secondMinutes||20), shot:false, photo:'' }; ui.screen={name:'second', rxId:rx.id}; ui.inlineError=''; render(); }
+function openEnd(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'end', rxId:rx.id}; ui.inlineError=''; render(); }
+function openConcStart(rx){ ui.focusId=rx.id; ui.draft={ volumeBefore:String(rx.theoryVolume||400), shot:false, photo:'' }; ui.screen={name:'concStart', rxId:rx.id}; ui.inlineError=''; render(); }
+function openConcEnd(rx){ ui.focusId=rx.id; ui.draft={ volumeAfter:String(Math.round((rx.volumeBefore||rx.theoryVolume||400)*0.5)), shot:false, photo:'' }; ui.screen={name:'concEnd', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSettle(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'settle', rxId:rx.id}; ui.inlineError=''; render(); }
+function openSettleBegin(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'settleBegin', rxId:rx.id}; ui.inlineError=''; render(); }
+function openPaste(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'paste', rxId:rx.id}; ui.inlineError=''; render(); }
+function openPack(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'pack', rxId:rx.id}; ui.inlineError=''; render(); }
+function openShip(rx){ ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'ship', rxId:rx.id}; ui.inlineError=''; render(); }
 function openPre(rx){
   if (rx.didPre) return flashStay('bad','该处方已完成先煎');
   if (rx.status!=='已浸泡') return flashStay('bad','先煎需要处方处于已浸泡状态');
   const variant = preVariant(rx);
   if (variant==='none') return flashStay('bad','该处方没有先煎药品');
-  ui.focusId=rx.id; ui.draft={}; ui.screen={name:'pre', rxId:rx.id, variant}; ui.inlineError=''; render();
+  ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'pre', rxId:rx.id, variant}; ui.inlineError=''; render();
 }
 function openAfter(rx){
   if (rx.didAfter || rx.status==='已后下') return flashStay('bad','该处方已完成后下');
   if (!['煎煮中','二煎中'].includes(rx.status)) return flashStay('bad','后下需要处方已开始煎煮或二煎');
   const variant = afterVariant(rx);
   if (variant==='none') return flashStay('bad','该处方没有后下药品');
-  ui.focusId=rx.id; ui.draft={}; ui.screen={name:'after', rxId:rx.id, variant}; ui.inlineError=''; render();
+  ui.focusId=rx.id; ui.draft={ shot:false, photo:'' }; ui.screen={name:'after', rxId:rx.id, variant}; ui.inlineError=''; render();
 }
 function openPlanned(rx, screen){
   const map = { review:openReview, bind:openBind, soak:openSoak, decoct:openDecoct, second:openSecond, end:openEnd, concStart:openConcStart, concEnd:openConcEnd, settle:openSettle, settleBegin:openSettleBegin, paste:openPaste, pack:openPack, ship:openShip, pre:openPre, after:openAfter };
@@ -1977,6 +1999,7 @@ function tryDispense(code){
   ui.screen = { name:'dispense', step:'rx', rxId: rx.id };
   ui.focusId = rx.id;
   if (!needsDispense(rx)) { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
+  if (!requirePhoto()) return;
   ui.inlineError = '';
   const flavors = (rx.herbs||[]).length;
   const weight = theoryWeight(rx);
@@ -2125,6 +2148,7 @@ function confirmHerbScan(code, pre){
   const rx = currentRx();
   const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context: pre?'herb-pre':'herb-after' }; render(); };
   if (!rx || code!==rx.id) return reopen('请扫描当前处方');
+  if (!photoReady()) { ui.modal=null; ui.inlineError='请先拍照上传'; render(); return; }
   return openConfirm(pre?'确认先煎':'确认后下', '确认完成'+(pre?'先煎':'后下')+'？', pre?'confirmPre':'confirmAfter');
 }
 function openQueryRx(code){
@@ -2290,7 +2314,9 @@ function onClick(e){
   if (act==='commitDispense') {
     const rx = currentRx();
     if (!needsDispense(rx)) { ui.modal=null; ui.inlineError='该处方当前不能配药'; render(); return; }
+    if (!requirePhoto()) return;
     rx.status = '已配药';
+    saveStepPhoto(rx, '配药', '配药完成');
     log(rx, '配药', ui.draft.empName||(user&&user.name)||'', '配药完成');
     mark('dispense');
     return showResult({ title:'配药成功', sub:'下一工序 · 复核 · 复核岗', seal:'配', rxId:rx.id, actions:[{act:'openDispense', label:'继续配药'}] });
@@ -2321,7 +2347,7 @@ function onClick(e){
     if (!pass) {
       const reason = String(ui.draft.failReason||'').trim();
       if (!reason) { ui.inlineError='请填写不通过原因'; ui.modal={ type:'reviewFail' }; render(); return; }
-      rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'不通过 · '+reason });
+      rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'不通过 · '+reason, src: ui.draft.photo||'' });
       rewindToDispense(rx);
       rx.status = '复核不通过';
       log(rx,'复核',user.name,'不通过 · '+reason+'，返回上一步配药');
@@ -2329,7 +2355,7 @@ function onClick(e){
       ui.modal = null;
       return showResult({ title:'复核不通过', sub:'已返回上一步，请重新配药。', seal:'驳', rxId:rx.id });
     }
-    rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'复核通过' });
+    rx.photos.push({ kind:'复核', operator:user.name, time:Date.now(), caption:'复核通过', src: ui.draft.photo||'' });
     rx.status='已复核'; log(rx,'复核',user.name,'复核通过');
     mark('review');
     return showResult({ title:'复核完成', sub: nextHint(rx), seal:'核', rxId:rx.id });
@@ -2347,6 +2373,7 @@ function onClick(e){
     return showResult({ title:'绑桶完成', sub:'下一工序 · 开始浸泡 · 浸泡岗', seal:'桶', rxId:rx.id });
   }
   if (act==='askSoak') {
+    if (!requirePhoto()) return;
     ui.draft.soakMinutes = '30';
     ui.inlineError = '';
     ui.modal = { type:'soakTime' };
@@ -2355,6 +2382,7 @@ function onClick(e){
   }
   if (act==='confirmSoak') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'soak')) return rejectStep('该处方当前不能开始浸泡');
     const raw = String(ui.draft.soakMinutes==null?'30':ui.draft.soakMinutes).trim();
     const minutes = /^[0-9]+$/.test(raw) ? parseInt(raw, 10) : 0;
@@ -2375,6 +2403,7 @@ function onClick(e){
       free.rxId = rx.id; rx.bucketId = free.id;
     }
     rx.soakMinutes = minutes;
+    saveStepPhoto(rx, '浸泡', '开始浸泡');
     rx.status='浸泡中';
     rx.timers.soak = { start:Date.now(), minutes, done:false };
     const names = rx.herbs.filter(h=>h.tag==='先煎').map(h=>h.name).join('、');
@@ -2394,13 +2423,15 @@ function onClick(e){
       if (!names.length) { ui.modal=null; ui.inlineError='请至少选择一种药品'; render(); return; }
       addDrugs(rx, names, pre?'先煎':'后下');
     } else names = rx.herbs.filter(h => h.tag===(pre?'先煎':'后下')).map(h => h.name);
-    if (pre) { rx.didPre=true; rx.status='已先煎'; log(rx,'先煎',user.name,names.join('、')); mark('pre'); }
-    else { rx.didAfter=true; if (rx.status!=='二煎中') rx.status='已后下'; log(rx,'后下',user.name,names.join('、')); mark('after'); }
+    if (!requirePhoto()) return;
+    if (pre) { rx.didPre=true; rx.status='已先煎'; saveStepPhoto(rx, '先煎', names.join('、')); log(rx,'先煎',user.name,names.join('、')); mark('pre'); }
+    else { rx.didAfter=true; if (rx.status!=='二煎中') rx.status='已后下'; saveStepPhoto(rx, '后下', names.join('、')); log(rx,'后下',user.name,names.join('、')); mark('after'); }
     return showResult({ title: pre?'先煎已完成':'后下已完成', sub: nextHint(rx), seal: pre?'先':'后', rxId:rx.id, lines:names });
   }
   if (act==='goPre') { const rx=currentRx(); if (!allow('preDecoct')) { ui.inlineError=noPerm('preDecoct'); render(); return; } return openPre(rx); }
   if (act==='goAfter') { const rx=currentRx(); if (!allow('afterAdd')) { ui.inlineError=noPerm('afterAdd'); render(); return; } return openAfter(rx); }
   if (act==='askDecoct') {
+    if (!requirePhoto()) return;
     const minutes = parseInt(ui.draft.minutes, 10);
     const m = findMachine(ui.draft.machineId);
     if (!minutes || minutes<1 || minutes>240) { ui.inlineError='煎药时间需在 1–240 分钟'; render(); return; }
@@ -2409,12 +2440,14 @@ function onClick(e){
   }
   if (act==='confirmDecoct') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'decoct')) return rejectStep('该处方当前不能开始煎煮');
     const minutes = parseInt(ui.draft.minutes, 10);
     const m = findMachine(ui.draft.machineId);
     if (!minutes || minutes<1 || minutes>240) { ui.inlineError='煎药时间需在 1–240 分钟'; render(); return; }
     if (!m) { ui.inlineError='请扫描煎药机'; render(); return; }
     rx.decoctMinutes = minutes; rx.machineId = m.id; rx.status='煎煮中'; rx.secondStarted=false;
+    saveStepPhoto(rx, '煎煮', m.name);
     rx.timers.decoct = { start:Date.now(), minutes, done:false };
     rx.timers.second = null;
     log(rx,'开始煎煮',user.name,m.name+'，头煎 '+minutes+' 分钟'+(needPre(rx)&&!rx.didPre?'，未先煎':''));
@@ -2422,21 +2455,25 @@ function onClick(e){
     return showResult({ title:'煎煮已开始', sub: rx.secondMinutes?('头煎完成后可二煎 '+rx.secondMinutes+' 分钟'):'头煎完成后可结束煎煮', seal:'煮', rxId:rx.id, lines:[m.name+' · '+m.id] });
   }
   if (act==='askSecond') {
+    if (!requirePhoto()) return;
     const minutes = parseInt(ui.draft.second, 10);
     if (!minutes || minutes<1 || minutes>180) { ui.inlineError='请填写二煎时间'; render(); return; }
     return openConfirm('开始二煎', '确认开始二煎？二煎 '+minutes+' 分钟。', 'confirmSecond');
   }
   if (act==='confirmSecond') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'second')) return rejectStep('该处方当前不能开始二煎');
     const minutes = parseInt(ui.draft.second, 10);
     if (!minutes || minutes<1 || minutes>180) { ui.inlineError='请填写二煎时间'; render(); return; }
     rx.secondMinutes = minutes; rx.secondStarted = true; rx.status='二煎中';
+    saveStepPhoto(rx, '二煎', minutes+' 分钟');
     rx.timers.second = { start:Date.now(), minutes, done:false };
     log(rx,'开始二煎',user.name, minutes+' 分钟'); mark('second');
     return showResult({ title:'二煎已开始', sub:'二煎完成后可结束煎煮', seal:'二', rxId:rx.id });
   }
   if (act==='askEnd') {
+    if (!requirePhoto()) return;
     const rx = currentRx();
     if (!timerDone(rx,'decoct')) { ui.inlineError='头煎尚未完成'; render(); return; }
     if (rx.secondMinutes>0 && !rx.secondStarted) { ui.inlineError='本方有二煎时间，请先开始二煎'; render(); return; }
@@ -2447,11 +2484,13 @@ function onClick(e){
   }
   if (act==='confirmEnd') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'end')) return rejectStep('该处方当前不能结束煎煮');
     if (!timerDone(rx,'decoct')) { ui.inlineError='头煎尚未完成'; ui.modal=null; render(); return; }
     if (rx.secondMinutes>0 && !rx.secondStarted) { ui.inlineError='本方有二煎时间，请先开始二煎'; ui.modal=null; render(); return; }
     if (rx.secondStarted && !timerDone(rx,'second')) { ui.inlineError='二煎尚未完成'; ui.modal=null; render(); return; }
     freeBucket(rx);
+    saveStepPhoto(rx, '结束煎煮', '结束煎煮');
     log(rx,'结束煎煮',user.name, rx.machineId?('煎药机 '+rx.machineId):'');
     mark('end');
     const mustConc = rx.needConcentrate || rx.forceConcentrate || rx.concPath==='yes';
@@ -2466,20 +2505,24 @@ function onClick(e){
     return showResult({ title:'煎煮已结束', sub, seal:'成', rxId:rx.id });
   }
   if (act==='askConcStart') {
+    if (!requirePhoto()) return;
     const v = parseFloat(ui.draft.volumeBefore);
     if (!v || v<=0) { ui.inlineError='请填写浓缩前体积'; render(); return; }
     return openConfirm('开始浓缩', '确认开始浓缩？浓缩前 '+v+' ml。', 'saveConcStart');
   }
   if (act==='saveConcStart') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'concStart')) return rejectStep('该处方当前不能开始浓缩');
     const v = parseFloat(ui.draft.volumeBefore);
     if (!v || v<=0) { ui.inlineError='请填写浓缩前体积'; render(); return; }
     rx.volumeBefore=v; rx.concPath='yes'; rx.status='浓缩中';
+    saveStepPhoto(rx, '浓缩', '浓缩前 '+v+'ml');
     log(rx,'开始浓缩',user.name,'浓缩前 '+v+'ml'); mark('concStart');
     return showResult({ title:'浓缩已开始', sub:'完成后扫描处方，填写浓缩后体积。', seal:'浓', rxId:rx.id });
   }
   if (act==='askConcEnd') {
+    if (!requirePhoto()) return;
     const rx = currentRx();
     const after = parseFloat(ui.draft.volumeAfter);
     const before = rx.volumeBefore || rx.theoryVolume || 0;
@@ -2489,12 +2532,14 @@ function onClick(e){
   }
   if (act==='saveConcEnd') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'concEnd')) return rejectStep('该处方当前不能结束浓缩');
     const after = parseFloat(ui.draft.volumeAfter);
     const before = rx.volumeBefore || rx.theoryVolume || 0;
     if (!after || after<=0) { ui.inlineError='请填写浓缩后体积'; render(); return; }
     if (before && after>=before) { ui.inlineError='浓缩后体积需小于浓缩前体积'; render(); return; }
     rx.volumeAfter = after;
+    saveStepPhoto(rx, '结束浓缩', before+'ml → '+after+'ml');
     log(rx,'结束浓缩',user.name, before+'ml → '+after+'ml'); mark('concEnd');
     if (rx.type==='膏方代煎') {
       rx.status='沉淀中';
@@ -2505,48 +2550,54 @@ function onClick(e){
     rx.status='已结束浓缩';
     return showResult({ title:'浓缩已结束', sub:'下一工序 · 打包 · 包装岗', seal:'浓', rxId:rx.id });
   }
-  if (act==='askSettleBegin') return openConfirm('开始沉淀', '确认开始沉淀？预计 40 分钟。', 'confirmSettleBegin');
+  if (act==='askSettleBegin') { if (!requirePhoto()) return; return openConfirm('开始沉淀', '确认开始沉淀？预计 40 分钟。', 'confirmSettleBegin'); }
   if (act==='confirmSettleBegin') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!rx || (rx.status!=='已结束煎煮' && rx.status!=='已结束浓缩')) { ui.modal=null; ui.inlineError='当前不能开始沉淀'; render(); return; }
     rx.status='沉淀中';
     rx.timers = rx.timers || {};
     rx.timers.settle = { start:Date.now(), minutes:40, done:false };
+    saveStepPhoto(rx, '沉淀', '开始沉淀');
     log(rx,'开始沉淀',user.name,'预计 40 分钟');
     ui.modal = null;
     return showResult({ title:'沉淀已开始', sub:'40 分钟后可结束沉淀，再收膏。', seal:'沉', rxId:rx.id });
   }
   if (act==='askSettle') {
+    if (!requirePhoto()) return;
     const rx = currentRx();
     if (rx && rx.timers && rx.timers.settle && !timerDone(rx, 'settle')) { ui.inlineError='沉淀尚未结束，'+remainText(rx, 'settle'); render(); return; }
     return openConfirm('结束沉淀', '确认结束沉淀？', 'confirmSettle');
   }
   if (act==='confirmSettle') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'settle')) return rejectStep('该处方当前不能结束沉淀');
     if (rx.timers && rx.timers.settle && !timerDone(rx,'settle')) { ui.modal=null; ui.inlineError='沉淀尚未结束'; render(); return; }
     rx.status='已结束沉淀';
+    saveStepPhoto(rx, '结束沉淀', '该处方已结束沉淀');
     log(rx,'结束沉淀',user.name,'该处方已结束沉淀'); mark('settle');
     return showResult({ title:'该处方已结束沉淀', sub:'下一工序 · 收膏 · 收膏岗', seal:'沉', rxId:rx.id });
   }
-  if (act==='askPaste') return openConfirm('确认收膏', '确认膏体已收取，且分装信息与处方一致？', 'confirmPaste');
+  if (act==='askPaste') { if (!requirePhoto()) return; return openConfirm('确认收膏', '确认膏体已收取，且分装信息与处方一致？', 'confirmPaste'); }
   if (act==='confirmPaste') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'paste')) return rejectStep('该处方当前不能收膏');
     rx.status='已收膏';
+    saveStepPhoto(rx, '收膏', '收膏完成');
     log(rx,'收膏',user.name,'收膏完成'); mark('paste');
     return showResult({ title:'收膏完成', sub:'下一工序 · 打包 · 包装岗', seal:'膏', rxId:rx.id });
   }
   if (act==='askPack') {
-    const rx = currentRx();
-    if (hasTag(rx,'另包') && !ui.draft.shot) { ui.inlineError='另包药品需先拍照留底'; render(); return; }
+    if (!requirePhoto()) return;
     return openConfirm('确认打包', '确认打包并发送标签打印任务？', 'confirmPack');
   }
   if (act==='confirmPack') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'pack')) return rejectStep('该处方当前不能打包');
-    if (hasTag(rx,'另包') && !ui.draft.shot) { ui.inlineError='另包药品需先拍照留底'; render(); return; }
-    if (hasTag(rx,'另包')) rx.photos.push({ kind:'另包', operator:user.name, time:Date.now(), caption:'另包留底' });
+    saveStepPhoto(rx, hasTag(rx,'另包') ? '另包' : '打包', hasTag(rx,'另包') ? '另包留底' : '打包完成');
     db.seq = (db.seq||100)+1;
     rx.printJob = { id:'DY'+stamp()+db.seq, time:Date.now(), copies:rx.doses };
     if (rx.status==='已结束煎煮') rx.concPath = rx.concPath || 'no';
@@ -2555,13 +2606,16 @@ function onClick(e){
     return showResult({ title:'打包完成', sub:'标签打印任务已发送', seal:'包', rxId:rx.id, extra:labelHtml(rx) });
   }
   if (act==='askShip') {
+    if (!requirePhoto()) return;
     const rx = currentRx();
     return openConfirm('确认发药', '确认向 '+rx.patient+' 发药？', 'confirmShip');
   }
   if (act==='confirmShip') {
     const rx = currentRx();
+    if (!requirePhoto()) return;
     if (!stepReady(rx, 'ship')) return rejectStep('该处方当前不能发药');
     rx.status='已发药';
+    saveStepPhoto(rx, '发药', rx.deliver+' · '+(rx.address||'到店自取'));
     log(rx,'发药',user.name, rx.deliver+' · '+(rx.address||'到店自取')); mark('ship');
     return showResult({ title:'发药完成', sub:'这张处方的业务已经走完，流程记录可继续查询。', seal:'发', rxId:rx.id });
   }
