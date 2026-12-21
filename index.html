@@ -275,6 +275,13 @@
     color: var(--muted); font-size: 13px;
   }
   .camera.is-shot { background: #1C1C1E; color: #fff; gap: 0; }
+  .camera-shot { position: relative; margin: 12px 0; }
+  .camera-shot .camera { margin: 0; }
+  .shot-del {
+    position: absolute; top: 10px; right: 10px; z-index: 2;
+    height: 28px; padding: 0 10px; border-radius: 14px;
+    background: rgba(255,255,255,.94); color: #FF3B30; font-size: 13px; font-weight: 600;
+  }
   .camera img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .camera.is-shot span {
     position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px;
@@ -1046,17 +1053,20 @@ function icon(name){
 }
 function cameraBox(emptyLabel, shotLabel){
   if (ui.draft && ui.draft.shot && ui.draft.photo) {
-    return '<button type="button" class="camera is-shot" data-act="pickPhoto"><img alt="" src="'+ui.draft.photo+'"><span>'+esc(shotLabel)+'</span></button>';
+    return '<div class="camera-shot"><button type="button" class="camera is-shot" data-act="pickPhoto"><img alt="" src="'+ui.draft.photo+'"><span>'+esc(shotLabel)+'</span></button><button type="button" class="shot-del" data-act="deletePhoto">删除</button></div>';
   }
   return '<button type="button" class="camera" data-act="pickPhoto">'+bowl()+'<span>'+esc(emptyLabel)+'</span></button>';
 }
 function photoReady(){
   return !!(ui.draft && ui.draft.shot && ui.draft.photo);
 }
-function requirePhoto(){
+function requirePhoto(scan){
   if (photoReady()) return true;
-  ui.modal = null;
-  ui.inlineError = '请先拍照上传';
+  return askPhotoFirst(scan);
+}
+function askPhotoFirst(scan){
+  ui.inlineError = '';
+  ui.modal = { type:'photoNeed', scan: !!scan };
   render();
   return false;
 }
@@ -1069,8 +1079,7 @@ function photoPanel(){
   return '<p class="lead">确认完成前请拍照上传。</p>'+cameraBox('拍照上传', '已拍照上传');
 }
 function photoActions(confirmHtml){
-  if (!photoReady()) return '<button type="button" class="btn primary" data-act="pickPhoto">拍照上传</button>';
-  return confirmHtml+'<button type="button" class="btn ghost" data-act="pickPhoto">重拍</button>';
+  return confirmHtml;
 }
 function openPhotoPicker(){
   const input = document.createElement('input');
@@ -1391,7 +1400,7 @@ function viewQueue(){
 function viewDispense(){
   const rx = currentRx();
   const body = (rx?rxInfo(rx):'')+'<p class="lead">配药人 '+esc(user?user.name:'')+'。扫描待配药的处方号。</p>'+(ui.draft.pendingRx?'<p class="note">待办处方 '+esc(ui.draft.pendingRx)+'，仍需扫描确认。</p>':'')+photoPanel()+errHtml();
-  const foot = photoActions('<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">扫描处方号</button>');
+  const foot = '<button type="button" class="btn primary" data-act="openScan" data-ctx="dispense-rx">配药扫描</button>';
   return shell({ title:'配药扫描', back:true, body, foot });
 }
 function viewDup(){
@@ -1647,6 +1656,9 @@ function openConfirm(title, message, act, facts){
 function renderModal(){
   const m = ui.modal;
   if (!m) return '';
+  if (m.type==='photoNeed') {
+    return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>拍照留存</h3><p>'+(m.scan?'扫描前请先拍照留存。':'确认完成前请先拍照留存。')+'</p><div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="goPhoto">去拍照</button></div></div></div>';
+  }
   if (m.type==='confirm') {
     const facts = (m.facts||[]).map(pair => '<div><dt>'+esc(pair[0])+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('');
     return '<div class="overlay center" data-act="closeModal"><div class="dialog" role="dialog"><h3>'+esc(m.title)+'</h3><p>'+esc(m.message)+'</p>'+(facts?'<dl class="dialog-facts">'+facts+'</dl>':'')+'<div class="dialog-acts"><button type="button" class="btn ghost" data-act="closeModal">取消</button><button type="button" class="btn primary" data-act="'+esc(m.act)+'">确定</button></div></div></div>';
@@ -1762,7 +1774,7 @@ function specGlobal(){
     '本栏是交付开发的产品需求说明。中间手机是交互原型，左侧是演示账号和当前处方进度。扫码在原型中用名单选择代替，正式产品应对接 PDA 扫码枪。',
     '登录账号是员工号。初始密码 123456。重置密码后以新密码为准。岗位权限决定首页卡片、待办页签和能否提交工序。',
     '返回只回到上一级，不直接回主页。打开新页面或切换待办页签时，内容从顶部开始。同一页面刷新时保留滚动位置。',
-    '处方工序在确认完成前必须拍照上传。未拍照时底部只显示「拍照上传」，提交会提示「请先拍照上传」。照片写入该处方留底，查询页显示图片、工序、操作人、时间和说明。进入下一工序要重新拍照。',
+    '各工序底部保持原来的操作按钮，不改成「拍照上传」。扫描前如果还没有照片，提示「扫描前请先拍照留存。」确认完成前如果还没有照片，提示「确认完成前请先拍照留存。」已上传的图片可以删除，删除后需重新拍照。照片写入该处方留底，查询页显示图片、工序、操作人、时间和说明。进入下一工序要重新拍照。',
     '需要拍照的确认包括：配药、复核、开始浸泡、先煎、开始煎煮、后下、二煎、结束煎煮、开始浓缩、结束浓缩、开始沉淀、结束沉淀、收膏、打包、发药。复核沿用「拍照留底」。抽检和机器巡检不要求拍照。',
     '配药扫描、浸泡查询、先煎后下、浓缩收膏带日期筛选。未完成待办只出现在当天。其他日期只显示该日处方号对应的已完成记录，没有则提示当天没有待办。打包发药不带日期筛选。',
     '查询页「流转记录」只显示工序记录，不含配方抽检、煎药抽检和内部配药动作。抽检结果单独列在「抽检」，按时间从新到旧。若最新一条抽检不合格，查询页不显示办理下一步，只保留「扫描其他处方」。业务队列仍允许按退回路径继续办理。'
@@ -1771,6 +1783,10 @@ function specGlobal(){
 function specModal(){
   const m = ui.modal;
   if (!m) return '';
+  if (m.type==='photoNeed') return specSec('当前浮层 · 拍照留存', [
+    '扫描前如果还没有照片，提示「扫描前请先拍照留存。」确认完成前如果还没有照片，提示「确认完成前请先拍照留存。」',
+    '「取消」关闭提示，留在当前页。「去拍照」打开拍照。拍好后图片可以删除，删除后再次扫描或确认仍会提示先拍照。'
+  ]);
   if (m.type==='scan') return specSec('当前浮层 · 扫描', [
     '从底部升起扫描名单。原型用点选代替扫码，也可在底部手动输入条码后点确认。点遮罩或「关闭」取消，不改变处方状态。',
     '名单按当前扫描场景过滤。工序扫描只列出该工序待办。配方抽检只列出已配药、已复核且有理论重量的处方。煎药抽检只列出已结束煎煮及之后、尚未发药、且有理论药液量的处方。',
@@ -1893,7 +1909,8 @@ function specPage(){
       ['页面目标', ['调剂员核对待配药处方，拍照后扫描处方号，确认完成配药。']],
       ['进入', ['从配药待办点入时，页面带出该处方，并提示仍需扫描确认。从底部配药扫描进入时，先打开扫描名单。']],
       ['交互', [
-        '未拍照时不能扫描确认。拍照后底部变为「扫描处方号」和「重拍」。',
+        '底部按钮是「配药扫描」。未拍照时点它，提示扫描前请先拍照留存，不打开扫描名单。',
+        '拍照后图片右上角可删除。删除后照片清空，再次扫描仍会提示先拍照。点图片可重拍。',
         '从待办进入后，若扫描的不是当前处方，提示「请扫描当前处方」，不切换到另一张待配药处方。',
         '扫描到待配药或复核不通过的处方后，弹出确认配药，展示剂数、味数、重量。确定后状态变为已配药，写入配药照片和流转记录。',
         '结果页标题「配药成功」，下一工序是复核。可继续配药。'
@@ -1918,7 +1935,7 @@ function specPage(){
       ['页面目标', ['对已复核的代煎或膏方代煎开始浸泡。']],
       ['界面', ['展示处方信息。含先煎药品时给出浸泡提示，列出先煎药名。说明默认浸泡时长，确认后开始计时。']],
       ['交互', [
-        '先拍照上传，再点「开始浸泡」，弹出浸泡时间框。',
+        '底部按钮是「开始浸泡」。未拍照就点它，提示确认完成前请先拍照留存。拍照后图片可以删除。确认后弹出浸泡时间框。',
         '确认后状态变为浸泡中，开始浸泡计时，写入浸泡照片。若尚未占桶，自动分配空闲煎药桶。',
         '结果页标题「浸泡已开始」。含先煎时提示浸泡完成后建议先煎，再煎煮。'
       ]]
@@ -2009,7 +2026,7 @@ function specPage(){
       ['页面目标', ['查看沉淀进度，时间到后结束沉淀。']],
       ['交互', [
         '计时未结束时，页面只显示开始时间和剩余时间，不出现拍照和结束按钮。',
-        '时间到后出现拍照上传。未拍照不能结束。确认后状态变为已结束沉淀，写入结束沉淀照片。下一工序是收膏。'
+        '时间到后底部恢复「结束沉淀」。未拍照就点它，提示确认完成前请先拍照留存。确认后状态变为已结束沉淀，写入结束沉淀照片。下一工序是收膏。'
       ]]
     ],
     paste: [
@@ -2380,7 +2397,7 @@ function tryDispense(code){
   ui.screen = { name:'dispense', step:'rx', rxId: rx.id };
   ui.focusId = rx.id;
   if (!needsDispense(rx)) { ui.screen={name:'dup', rxId:rx.id}; ui.inlineError=''; render(); return; }
-  if (!requirePhoto()) return;
+  if (!photoReady()) return askPhotoFirst(true);
   ui.inlineError = '';
   const flavors = (rx.herbs||[]).length;
   const weight = theoryWeight(rx);
@@ -2529,7 +2546,7 @@ function confirmHerbScan(code, pre){
   const rx = currentRx();
   const reopen = (msg) => { ui.inlineError = msg; ui.modal = { type:'scan', context: pre?'herb-pre':'herb-after' }; render(); };
   if (!rx || code!==rx.id) return reopen('请扫描当前处方');
-  if (!photoReady()) { ui.modal=null; ui.inlineError='请先拍照上传'; render(); return; }
+  if (!photoReady()) return askPhotoFirst(true);
   return openConfirm(pre?'确认先煎':'确认后下', '确认完成'+(pre?'先煎':'后下')+'？', pre?'confirmPre':'confirmAfter');
 }
 function openQueryRx(code){
@@ -2631,12 +2648,22 @@ function onClick(e){
     ui.modal={type:'settings'}; render(); return;
   }
   if (act==='saveSettings') return saveSettings();
+  if (act==='deletePhoto') {
+    if (ui.draft) { ui.draft.shot = false; ui.draft.photo = ''; }
+    ui.inlineError = '';
+    render();
+    return;
+  }
+  if (act==='goPhoto') { ui.modal = null; openPhotoPicker(); return; }
   if (act==='openScan') {
     const ctx = btn.dataset.ctx;
     if ((ctx==='herb-pre' || ctx==='herb-after') && ui.screen.variant==='pick') {
       const names = pickedDrugs();
       if (!names.length) { ui.inlineError='请至少选择一种药品'; render(); return; }
       ui.draft.pickedNames = names;
+    }
+    if ((ctx==='dispense-rx' && ui.screen.name==='dispense') || ctx==='herb-pre' || ctx==='herb-after' || ctx==='machine') {
+      if (!photoReady()) return askPhotoFirst(true);
     }
     ui.modal={type:'scan', context:ctx}; ui.inlineError=''; render(); return;
   }
