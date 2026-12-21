@@ -820,6 +820,50 @@ function makeRx(p){
     phone:'', address:'', note:'', printJob:null, volumeBefore:null, volumeAfter:null
   }, p);
 }
+function processLogNames(rx){
+  return (rx.logs||[]).filter(l => l.action!=='配方抽检' && l.action!=='煎药抽检' && l.action!=='补药');
+}
+function fillMissingProcessLogs(rxs, now){
+  const H = 3600000;
+  (rxs||[]).forEach(rx => {
+    if (processLogNames(rx).length) return;
+    if (!rx.status || rx.status==='待配药') return;
+    const logs = [];
+    const add = (action, operator, detail, hoursAgo) => logs.push({ action, operator, detail: detail||'', time: now - hoursAgo*H });
+    add('配药', '林晚宁', '配药完成', 8);
+    if (rx.status==='已配药') { rx.logs = logs.concat(rx.logs||[]); return; }
+    if (rx.status==='复核不通过') {
+      add('复核', '林晚宁', '复核不通过', 7.5);
+      rx.logs = logs.concat(rx.logs||[]);
+      return;
+    }
+    add('复核', '苏清和', '复核通过', 7.5);
+    const shortPack = rx.type==='代配' || rx.type==='自煎' || rx.type==='膏方自煎' || rx.type==='膏方代配';
+    if (!shortPack) {
+      add('开始浸泡', '陈砚秋', '预计 '+(rx.soakMinutes||30)+' 分钟', 7);
+      if (rx.status!=='浸泡中' && rx.status!=='已绑桶') add('浸泡完成', '系统', '计时已到', 6.5);
+      if (rx.didPre || rx.status==='已先煎') add('先煎', '陈砚秋', '先煎完成', 6.2);
+      const decocted = ['煎煮中','已后下','二煎中','已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包','已发药'].includes(rx.status);
+      if (decocted) add('开始煎煮', '陈砚秋', '头煎 '+(rx.decoctMinutes||40)+' 分钟', 6);
+      if (rx.didAfter) add('后下', '陈砚秋', '后下完成', 5.4);
+      if (rx.secondStarted || rx.status==='二煎中') {
+        add('头煎完成', '系统', '计时已到', 5.2);
+        add('开始二煎', '陈砚秋', '二煎 '+(rx.secondMinutes||20)+' 分钟', 5);
+      }
+      if (['已结束煎煮','浓缩中','已结束浓缩','沉淀中','已结束沉淀','已收膏','已打包','已发药'].includes(rx.status)) add('结束煎煮', '陈砚秋', '煎煮完成', 4.5);
+      if (['浓缩中','已结束浓缩'].includes(rx.status) || (rx.concPath==='yes' && ['已打包','已发药'].includes(rx.status))) add('开始浓缩', '陈砚秋', '浓缩前 '+(rx.volumeBefore||rx.theoryVolume||400)+'ml', 4);
+      if (rx.status==='已结束浓缩' || (rx.concPath==='yes' && ['已打包','已发药'].includes(rx.status))) add('结束浓缩', '陈砚秋', '浓缩完成', 3.5);
+      if (rx.type==='膏方代煎') {
+        if (['沉淀中','已结束沉淀','已收膏','已打包','已发药'].includes(rx.status)) add('开始沉淀', '陈砚秋', '预计 40 分钟', 3.2);
+        if (['已结束沉淀','已收膏','已打包','已发药'].includes(rx.status)) add('沉淀完成', '陈砚秋', '沉淀完成', 2.6);
+        if (['已收膏','已打包','已发药'].includes(rx.status)) add('收膏', '陈砚秋', '收膏完成', 2.2);
+      }
+    }
+    if (['已打包','已发药'].includes(rx.status)) add('打包', '钱启年', rx.printJob ? ('已发送打印任务 '+rx.printJob.id) : '打包完成', 1.2);
+    if (rx.status==='已发药') add('发药', '钱启年', (rx.deliver||'发药')+(rx.address?' · '+rx.address:''), 0.6);
+    rx.logs = logs.concat(rx.logs||[]);
+  });
+}
 function buildDb(){
   const now = Date.now(), H = 3600000;
   const rxs = [
@@ -943,6 +987,7 @@ function buildDb(){
     makeRx({ id:'CF20261215053', patient:'秦怀瑾', gender:'女', age:56, diagnosis:'阴血不足', type:'膏方代煎', status:'已收膏', dept:'膏方门诊', doctor:'顾养正', doses:1, doseUnit:'料', decoctMinutes:50, theoryVolume:500, deliver:'自取', phone:'150****2296', herbs:[{name:'阿胶',amount:'15g'},{name:'熟地黄',amount:'20g'},{name:'枸杞子',amount:'12g'}] }),
     makeRx({ id:'CF20261215054', patient:'尹小舟', age:24, diagnosis:'少阳不和', type:'自煎', status:'已打包', doctor:'叶含章', doses:3, deliver:'自取', phone:'133****6619', printJob:{id:'DY20261215054',time:now-15*60000,copies:3}, herbs:[{name:'柴胡',amount:'12g'},{name:'黄芩',amount:'9g'},{name:'甘草',amount:'6g'}] })
   ];
+  fillMissingProcessLogs(rxs, now);
   const buckets = ['01','02','03','04','05','06','07','08'].map(n => ({ id:'BK-'+n, rfid:'RFID-BK'+n, rxId:null }));
   buckets.find(b=>b.id==='BK-02').rxId = 'CF20261215009';
   buckets.find(b=>b.id==='BK-04').rxId = 'CF20261215028';
@@ -1032,7 +1077,7 @@ function rxInfo(rx){
 }
 function timeline(rx){
   const logs = (rx.logs||[]).filter(l => l.action!=='配方抽检' && l.action!=='煎药抽检' && l.action!=='补药');
-  if (!logs.length) return '';
+  if (!logs.length) return '<h2 class="sec">流转记录</h2><p class="lead">还没有工序记录。</p>';
   return '<h2 class="sec">流转记录</h2><ol class="time">'+logs.map(l => '<li><div><b>'+esc(l.action)+'</b><span>'+fmt(l.time)+'</span></div><p>'+esc(l.operator)+(l.detail?' · '+esc(l.detail):'')+'</p></li>').join('')+'</ol>';
 }
 function errHtml(){ return ui.inlineError ? '<p class="err">'+esc(ui.inlineError)+'</p>' : ''; }
@@ -1917,6 +1962,13 @@ function tryDispense(code){
   const rx = findRx(code);
   if (!rx) {
     ui.inlineError = '未找到该处方';
+    ui.modal = { type:'scan', context:'dispense-rx' };
+    render();
+    return;
+  }
+  const pending = ui.draft && ui.draft.pendingRx;
+  if (pending && code!==pending) {
+    ui.inlineError = '请扫描当前处方';
     ui.modal = { type:'scan', context:'dispense-rx' };
     render();
     return;
