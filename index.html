@@ -1328,7 +1328,7 @@ const QUEUE_TABS = {
     {id:'ship',label:'发药',btn:'发药扫描',act:'openStepScan',perm:'ship'}
   ],
   openSoakQuery:[
-    {id:'soak',label:'浸泡',btn:'开始浸泡',act:'openStepScan',perm:'soak'}
+    {id:'soak',label:'浸泡',btn:'浸泡扫描',act:'openStepScan',perm:'soak'}
   ],
   openSpecial:[
     {id:'pre',label:'先煎',btn:'先煎扫描',act:'openStepScan',perm:'preDecoct'},
@@ -1967,7 +1967,7 @@ function specPage(){
         '空列表时，带日期的模块提示「某月某日没有待办。」打包发药提示「这个工序暂无待办。」'
       ]],
       ['底部', [
-        '配药页签底部是「配药扫描」，直接打开待配药扫描。结束页签底部是「结束扫描」。其他页签底部打开当前工序扫描，只列出该工序处方。',
+        '配药页签底部是「配药扫描」，直接打开待配药扫描。浸泡页签底部是「浸泡扫描」。结束页签底部是「结束扫描」。其他页签底部打开当前工序扫描，只列出该工序处方。',
         '浸泡页签额外提供「查看煎药桶」。'
       ]],
       ['返回', ['返回主页。']]
